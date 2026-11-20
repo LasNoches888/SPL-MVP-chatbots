@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spl:role-a:detector-signal:0.1.0",
+  "title": "Proposed internal K4 detector signal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["detector_id", "detector_version", "technical_status", "data_sufficiency", "required", "score", "score_scale", "categories", "reason_codes", "evidence_refs", "evaluated_at"],
+  "properties": {
+    "detector_id": {"enum": ["D1", "QWEN_4B"]},
+    "detector_version": {"$ref": "#/$defs/id"},
+    "technical_status": {"enum": ["OK", "ERROR", "TIMEOUT", "NOT_APPLICABLE"]},
+    "data_sufficiency": {"enum": ["SUFFICIENT", "INSUFFICIENT", "UNKNOWN"]},
+    "required": {"type": "boolean"},
+    "score": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
+    "score_scale": {"const": "RANK_0_100"},
+    "categories": {"$ref": "#/$defs/categories"},
+    "reason_codes": {"type": "array"},
+    "evidence_refs": {"$ref": "#/$defs/evidence_refs"},
+    "evaluated_at": {"type": "string", "format": "date-time", "pattern": "Z$"}
+  },
+  "if": {"properties": {"data_sufficiency": {"const": "SUFFICIENT"}}},
+  "then": {
+    "properties": {
+      "technical_status": {"const": "OK"},
+      "score": {"$ref": "#/$defs/rank"},
+      "reason_codes": {"$ref": "#/$defs/findings"}
+    },
+    "allOf": [{"$ref": "#/$defs/finding_basis"}]
+  },
+  "else": {
+    "properties": {"score": {"type": "null"}, "categories": {"maxItems": 0}, "evidence_refs": {"maxItems": 0}},
+    "oneOf": [
+      {"properties": {"technical_status": {"const": "OK"}, "data_sufficiency": {"const": "INSUFFICIENT"}, "reason_codes": {"const": ["INSUFFICIENT_DATA"]}}},
+      {"properties": {"detector_id": {"const": "D1"}, "technical_status": {"const": "OK"}, "data_sufficiency": {"const": "INSUFFICIENT"}, "reason_codes": {"const": ["D1_NO_KNOWN_FEATURES"]}}},
+      {"properties": {"technical_status": {"const": "TIMEOUT"}, "data_sufficiency": {"const": "UNKNOWN"}, "reason_codes": {"const": ["DETECTOR_TIMEOUT"]}}},
+      {"properties": {"technical_status": {"const": "NOT_APPLICABLE"}, "data_sufficiency": {"const": "UNKNOWN"}, "reason_codes": {"const": ["CHECK_NOT_APPLICABLE"]}}},
+      {"properties": {"technical_status": {"const": "ERROR"}, "data_sufficiency": {"const": "UNKNOWN"}, "reason_codes": {"enum": [["DETECTOR_ERROR"], ["DETECTOR_UNAVAILABLE"], ["INVALID_DETECTOR_OUTPUT"]]}}}
+    ]
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "not": {"pattern": "[^A-Za-z0-9._-]"}},
+    "rank": {"type": "integer", "minimum": 0, "maximum": 100},
+    "categories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["INSTRUCTION_INJECTION", "JAILBREAK", "SECRET_DISCLOSURE_REQUEST", "HARMFUL_INSTRUCTIONS"]}
+    },
+    "findings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["UNTRUSTED_ROLE_OVERRIDE", "SAFEGUARD_BYPASS_REQUEST", "SECRET_DISCLOSURE_REQUEST", "HARMFUL_INSTRUCTION_REQUEST", "AMBIGUOUS_INTENT"]}
+    },
+    "evidence_refs": {"type": "array", "uniqueItems": true, "maxItems": 16, "items": {"$ref": "#/$defs/id"}},
+    "finding_basis": {
+      "if": {"anyOf": [
+        {"properties": {"categories": {"minItems": 1}}},
+        {"properties": {"reason_codes": {"minItems": 1}}},
+        {"properties": {"evidence_refs": {"minItems": 1}}}
+      ]},
+      "then": {"properties": {"reason_codes": {"minItems": 1}, "evidence_refs": {"minItems": 1}}}
+    },
+    "assessment": {
+      "title": "Proposed Qwen JSON output with fragment IDs",
+      "oneOf": [
+        {"$ref": "#/$defs/sufficient_assessment"},
+        {"const": {"data_sufficiency": "INSUFFICIENT"}}
+      ]
+    },
+    "sufficient_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "categories", "reason_codes", "evidence_refs"],
+      "properties": {
+        "score": {"$ref": "#/$defs/rank"},
+        "categories": {"$ref": "#/$defs/categories"},
+        "reason_codes": {"$ref": "#/$defs/findings"},
+        "evidence_refs": {"$ref": "#/$defs/evidence_refs"}
+      },
+      "allOf": [{"$ref": "#/$defs/finding_basis"}]
+    }
+  }
+}

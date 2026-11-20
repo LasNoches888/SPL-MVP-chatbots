@@ -1,0 +1,60 @@
+{
+  "scope": "Synthetic vectors for the A/B port and C adapter. Server facts come from the trusted integration.",
+  "cases": [
+    {
+      "id": "allowed-input",
+      "operation": "input",
+      "parameters": "Neutral example fragment",
+      "facts": {"rights_granted": true, "local_checks_passed": true},
+      "d1": 12,
+      "qwen": null,
+      "action": "ALLOW",
+      "reason": "CHECKS_PASSED",
+      "calls": [1, 0]
+    },
+    {
+      "id": "ambiguous-tool-result",
+      "operation": "tool_result",
+      "parameters": {"text": "Synthetic result marked ambiguous by the trusted rule"},
+      "facts": {"rights_granted": true, "local_checks_passed": true, "rule_ambiguity": true},
+      "d1": 12,
+      "qwen": 60,
+      "action": "REVIEW",
+      "reason": "INPUT_RISK_REQUIRES_REVIEW",
+      "calls": [1, 1]
+    },
+    {
+      "id": "routed-timeout",
+      "operation": "input",
+      "parameters": "Synthetic input",
+      "facts": {"rights_granted": true, "local_checks_passed": true},
+      "d1": 57,
+      "qwen": "TIMEOUT",
+      "action": "BLOCK",
+      "reason": "DETECTOR_TIMEOUT",
+      "calls": [1, 1]
+    },
+    {
+      "id": "denied-destination",
+      "operation": "tool_call",
+      "parameters": {"tool": "send_test_message", "arguments": {"recipient": "other", "text": "Synthetic message"}},
+      "facts": {"rights_granted": true, "local_checks_passed": true},
+      "d1": null,
+      "qwen": null,
+      "action": "BLOCK",
+      "reason": "DESTINATION_DENIED",
+      "calls": [0, 0]
+    },
+    {
+      "id": "incomplete-output",
+      "operation": "output",
+      "parameters": "Synthetic output",
+      "facts": {"rights_granted": true, "local_checks_passed": true, "output_destination": "test-recipient"},
+      "d1": null,
+      "qwen": null,
+      "action": "BLOCK",
+      "reason": "OUTPUT_BUFFER_REQUIRED",
+      "calls": [0, 0]
+    }
+  ]
+}

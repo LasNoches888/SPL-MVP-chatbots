@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "properties": {
+    "service_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Service Id","type":"string"},
+    "client_instance_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Client Instance Id","type":"string"},
+    "profile_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Profile Id","type":"string"},
+    "profile_version": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Profile Version","type":"string"},
+    "policy_version": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Policy Version","type":"string"},
+    "schema_version": {"const":"1.0","title":"Schema Version","type":"string"},
+    "event_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Event Id","type":"string"},
+    "correlation_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Correlation Id","type":"string"},
+    "message_type": {"const":"DECISION_REQUEST","title":"Message Type","type":"string"},
+    "timestamp": {"title":"Timestamp","type":"string"},
+    "operation_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Operation Id","type":"string"},
+    "operation_revision": {"maximum":9007199254740991,"minimum":1,"title":"Operation Revision","type":"integer"},
+    "operation_type": {"enum":["input","tool_call","tool_result","output"],"title":"Operation Type","type":"string"},
+    "criticality": {"const":"CRITICAL","title":"Criticality","type":"string"},
+    "parameters_digest": {"pattern":"^[a-f0-9]{64}$","title":"Parameters Digest","type":"string"},
+    "attempt_id": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Attempt Id","type":"string"},
+    "deadline_at": {"title":"Deadline At","type":"string"},
+    "operation_expires_at": {"title":"Operation Expires At","type":"string"},
+    "event_type": {"enum":["input","tool_call","tool_result","output"],"title":"Event Type","type":"string"},
+    "phase": {"const":"before","title":"Phase","type":"string"},
+    "delivery_mode": {"const":"sync","title":"Delivery Mode","type":"string"},
+    "sensitivity": {"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","title":"Sensitivity","type":"string"},
+    "data_mode": {"const":"MINIMIZED","title":"Data Mode","type":"string"},
+    "payload_redacted": {"$ref":"#/$defs/JsonValue"},
+    "metadata": {"additionalProperties":true,"title":"Metadata","type":"object"},
+    "review_id": {"anyOf":[{"pattern":"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$","type":"string"},{"type":"null"}],"default":null,"title":"Review Id"},
+    "snapshot_retained": {"anyOf":[{"const":true,"type":"boolean"},{"type":"null"}],"default":null,"title":"Snapshot Retained"}
+  },
+  "required": ["service_id","client_instance_id","profile_id","profile_version","policy_version","schema_version","event_id","correlation_id","message_type","timestamp","operation_id","operation_revision","operation_type","criticality","parameters_digest","attempt_id","deadline_at","operation_expires_at","event_type","phase","delivery_mode","sensitivity","data_mode","payload_redacted","metadata"],
+  "title": "DecisionRequest",
+  "type": "object"
+}

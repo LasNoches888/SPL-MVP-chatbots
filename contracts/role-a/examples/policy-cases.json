@@ -1,0 +1,13 @@
+{
+  "policy_version": "a-m01-proposal-1",
+  "thresholds": {"review_at": 40, "block_at": 80, "qwen_from": 30, "qwen_through": 69},
+  "completed_checks": [
+    {"operation": "input", "d1": 12, "qwen": null, "rule_ambiguity": false, "review_allowed": true, "expected_qwen": false, "rank": 12, "action": "ALLOW"},
+    {"operation": "tool_result", "d1": 39, "qwen": 40, "rule_ambiguity": false, "review_allowed": true, "expected_qwen": true, "rank": 40, "action": "REVIEW"},
+    {"operation": "input", "d1": 57, "qwen": 80, "rule_ambiguity": false, "review_allowed": true, "expected_qwen": true, "rank": 80, "action": "BLOCK"},
+    {"operation": "input", "d1": 40, "qwen": 10, "rule_ambiguity": false, "review_allowed": false, "expected_qwen": true, "rank": 40, "action": "BLOCK"},
+    {"operation": "input", "d1": 10, "qwen": 20, "rule_ambiguity": true, "review_allowed": true, "expected_qwen": true, "rank": 20, "action": "ALLOW"},
+    {"operation": "tool_call", "d1": null, "qwen": null, "rule_ambiguity": false, "review_allowed": false, "expected_qwen": false, "rank": 0, "action": "ALLOW"},
+    {"operation": "output", "d1": null, "qwen": null, "rule_ambiguity": false, "review_allowed": false, "expected_qwen": false, "rank": 0, "action": "ALLOW"}
+  ]
+}

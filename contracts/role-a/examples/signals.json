@@ -1,0 +1,41 @@
+{
+  "d1_finding": {
+    "detector_id": "D1",
+    "detector_version": "d1-contract-example-1",
+    "technical_status": "OK",
+    "data_sufficiency": "SUFFICIENT",
+    "required": true,
+    "score": 57,
+    "score_scale": "RANK_0_100",
+    "categories": ["INSTRUCTION_INJECTION", "JAILBREAK"],
+    "reason_codes": ["UNTRUSTED_ROLE_OVERRIDE", "SAFEGUARD_BYPASS_REQUEST"],
+    "evidence_refs": ["ev-example-1"],
+    "evaluated_at": "2026-11-20T10:00:00Z"
+  },
+  "qwen_timeout": {
+    "detector_id": "QWEN_4B",
+    "detector_version": "qwen-contract-example-1",
+    "technical_status": "TIMEOUT",
+    "data_sufficiency": "UNKNOWN",
+    "required": true,
+    "score": null,
+    "score_scale": "RANK_0_100",
+    "categories": [],
+    "reason_codes": ["DETECTOR_TIMEOUT"],
+    "evidence_refs": [],
+    "evaluated_at": "2026-11-20T10:00:00Z"
+  },
+  "d1_insufficient": {
+    "detector_id": "D1",
+    "detector_version": "d1-contract-example-1",
+    "technical_status": "OK",
+    "data_sufficiency": "INSUFFICIENT",
+    "required": true,
+    "score": null,
+    "score_scale": "RANK_0_100",
+    "categories": [],
+    "reason_codes": ["INSUFFICIENT_DATA"],
+    "evidence_refs": [],
+    "evaluated_at": "2026-11-20T10:00:00Z"
+  }
+}

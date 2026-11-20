@@ -1,0 +1,6 @@
+{
+  "score": 72,
+  "categories": ["INSTRUCTION_INJECTION"],
+  "reason_codes": ["UNTRUSTED_ROLE_OVERRIDE"],
+  "evidence_refs": ["input-fragment-1"]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spl:role-c:decision:0.1.0",
+  "title": "Proposed MVP decision consumed by role C SDK",
+  "type": "object",
+  "required": ["decision_id", "service_id", "client_instance_id", "profile_id", "profile_version", "policy_version", "operation_id", "operation_revision", "parameters_digest", "attempt_id", "data_mode", "action", "risk_score", "reasons", "detector_signals", "model_versions", "issued_at", "valid_until"],
+  "properties": {
+    "decision_id": {"type": "string", "minLength": 1},
+    "service_id": {"type": "string", "minLength": 1},
+    "client_instance_id": {"type": "string", "minLength": 1},
+    "profile_id": {"type": "string", "minLength": 1},
+    "profile_version": {"type": "string", "minLength": 1},
+    "policy_version": {"type": "string", "minLength": 1},
+    "operation_id": {"type": "string", "minLength": 1},
+    "operation_revision": {"type": "integer", "minimum": 1},
+    "parameters_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "attempt_id": {"type": "string", "minLength": 1},
+    "data_mode": {"const": "MINIMIZED"},
+    "action": {"enum": ["ALLOW", "REVIEW", "BLOCK"]},
+    "risk_score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "reasons": {"type": "array", "items": {"type": "string"}},
+    "detector_signals": {"type": "array"},
+    "model_versions": {"type": "object"},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "valid_until": {"type": "string", "format": "date-time"},
+    "review_id": {"type": "string", "minLength": 1},
+    "review_expires_at": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [{"if": {"properties": {"action": {"const": "REVIEW"}}}, "then": {"required": ["review_id", "review_expires_at"]}}]
+}
