@@ -1,0 +1,91 @@
+<div class="review-desk">
+  <aside class="queue" aria-label="{{ tr('Очередь REVIEW') }}">
+    <h2>{{ icon('inbox') }} {{ tr('Очередь') }} <span class="warning">REVIEW</span></h2>
+    <form method="get" action="/desk/reviews">
+      <label>{{ tr('Состояние') }}<select name="filter_value"><option value="">{{ tr('Все') }}</option>{% for key, label in state_labels.items() %}<option value="{{ key }}"{% if key == filter_value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <button>{{ tr('Применить') }}</button>
+    </form>
+    <ul class="queue-items">
+      {% for row in rows %}
+      <li><a href="/desk/reviews/{{ row.key }}?page_number={{ number }}&amp;{{ query }}"{% if detail and detail.review.review_id == row.key %} aria-current="page"{% endif %}>
+        <strong>{{ op_label(row.operation_type) }}</strong>
+        <span>{{ state_labels[row.state] }}{% if row.state in ('PENDING','APPROVED_PENDING_VALIDATION') %} · <time datetime="{{ row.expires_at }}">{{ row.expires_at[11:19] }} UTC</time>{% endif %}</span>
+        {% if row.reason %}<span>{{ row.reason }}</span>{% endif %}
+      </a></li>
+      {% else %}<li class="empty">{{ tr('В очереди нет записей.') }}</li>{% endfor %}
+    </ul>
+    {% include 'pagination.html' %}
+  </aside>
+  {% if detail %}
+  {% set review = detail.review %}
+  {% set state = 'EXPIRED' if detail.remaining <= 0 and review.state in ('PENDING','APPROVED_PENDING_VALIDATION') else review.state %}
+  <section class="review-work">
+    <div class="review-columns" tabindex="0" role="region" aria-label="{{ tr('Сведения о проверке') }}">
+      <div class="review-summary">
+        <h1>{{ operation_labels.get(review.binding.operation_type, tr('Операция')) }}</h1>
+        <div class="review-meta"><span class="status {{ 'warning' if state in ('PENDING','APPROVED_PENDING_VALIDATION','EXPIRED') else '' }}">{{ state_labels[state] }}</span>
+          {% if state == 'PENDING' %}<time class="countdown" data-remaining="{{ detail.remaining }}" data-expired="{{ tr('Срок истёк') }}">{{ detail.remaining|countdown }}</time>{% endif %}
+          <span>{{ tr('Срок') }} <time class="warning" datetime="{{ review.expires_at }}">{{ review.expires_at[11:19] }} UTC</time></span>
+          <span>{{ tr('Версия') }} {{ review.version }} · <code>{{ review.review_id }}</code></span>
+        </div>
+        <section class="panel"><h2>{{ tr('Планируемая операция') }}</h2>
+          <dl class="facts">
+            <dt>{{ tr('ID операции') }}</dt><dd><code>{{ review.binding.operation_id }}</code> · {{ tr('рев.') }} {{ review.binding.operation_revision }}</dd>
+            {% if detail.event %}<dt>{{ tr('Корреляция') }}</dt><dd><code>{{ detail.event.body.correlation_id }}</code></dd>{% endif %}
+            <dt>{{ tr('Инструмент и получатель') }}</dt><dd>{{ tr('Не подтверждено') }}</dd>
+            <dt>{{ tr('Данные') }}</dt><dd>MINIMIZED · {{ tr('объём не измерен') }}</dd>
+          </dl>
+          <p class="empty">{{ tr('Исходный текст скрыт.') }}</p>
+        </section>
+        <section class="panel"><h2>{{ tr('Почему открыта проверка') }}</h2>
+          <div class="review-reason"><p>{{ detail.initial.reasons|join(', ') if detail.initial else tr('Не подтверждено') }}</p>
+          {% if detail.initial %}<p><strong class="warning">{{ detail.initial.risk_score }} / 100</strong> · {{ tr('оценка риска') }}</p>{% endif %}</div>
+          {% if detail.second_opinion %}<p class="notice warning">{{ tr('Qwen не подтвердила сигнал D1 о разглашении секрета. Проверьте операцию вручную.') }}</p>{% endif %}
+          <p class="empty">{{ tr('Политика') }} {{ review.scope.policy_version }} · {{ tr('профиль') }} {{ review.scope.profile_version }}
+          {% for model, version in detail.initial.model_versions|items %} · {{ model }} {{ version }}{% endfor %}</p>
+        </section>
+        <section class="panel"><h2>{{ tr('Проверки') }}</h2>
+          <div class="table-scroll compact-table"><table><thead><tr><th scope="col">{{ tr('Проверка') }}</th><th scope="col">{{ tr('Результат') }}</th></tr></thead><tbody>
+            <tr><td>{{ tr('Инструмент и получатель') }}</td><td>{{ tr('Не измерено') }}</td></tr>
+            {% for label, aliases in [('D1', ('d1',)), ('Qwen 4B', ('4b','qwen','qwen3.5-4b','qwen_4b'))] %}
+            {% set match = namespace(found=false) %}
+            {% for signal in detail.initial.detector_signals if (signal.detector|lower) in aliases %}
+            {% set match.found = true %}<tr><td>{{ label }}</td><td>{{ check_status(signal) }}{% if signal.score is not none %} · {{ signal.score }}{% endif %}</td></tr>
+            {% endfor %}
+            {% if not match.found %}<tr><td>{{ label }}</td><td>{{ tr('Не измерено') }}</td></tr>{% endif %}
+            {% endfor %}
+            {% for signal in detail.initial.detector_signals if (signal.detector|lower) not in ('d1','4b','qwen','qwen3.5-4b','qwen_4b') %}
+            <tr><td>{{ signal.detector }}</td><td>{{ check_status(signal) }}{% if signal.score is not none %} · {{ signal.score }}{% endif %}</td></tr>{% endfor %}
+          </tbody></table></div>
+        </section>
+      </div>
+      <aside class="review-evidence" aria-label="{{ tr('История и результат') }}">
+        <section class="panel"><h2>{{ tr('История') }}</h2><ol class="timeline">
+          {% if detail.event %}<li><time>{{ detail.event.created_at.strftime('%H:%M:%S') }} UTC</time> {{ tr('Операция принята') }}</li>{% endif %}
+          {% if detail.initial %}<li><time>{{ detail.initial.issued_at[11:19] }} UTC</time> {{ tr('Политика вернула REVIEW') }}</li>{% endif %}
+          {% for item in detail.history %}<li><time>{{ item.time[11:19] }} UTC</time> {{ state_labels.get(item.event[7:], item.event) }}{% if item.actor %}<br>{{ item.actor }} · {{ item.reason }}{% endif %}</li>{% endfor %}
+          {% if state == 'PENDING' %}<li>{{ tr('Команда оператора ожидается') }}</li>{% endif %}
+        </ol></section>
+        <section class="panel"><h2>{{ tr('Снимок C4') }}</h2><p class="empty">{{ tr('Наличие сейчас не подтверждено.') }}</p></section>
+        <section class="panel"><h2>{{ tr('Решение и исполнение') }}</h2><dl class="facts">
+          <dt>{{ tr('Итоговое решение') }}</dt><dd>{% if detail.final %}<span class="status {{ {'REVIEW':'warning','BLOCK':'danger','ALLOW':'positive'}.get(detail.final.action,'neutral') }}">{{ detail.final.action }}</span>{% elif state in ('PENDING','APPROVED_PENDING_VALIDATION') %}{{ tr('Ожидается') }}{% else %}{{ tr('Нет нового решения') }}{% endif %}</dd>
+          <dt>ACK</dt><dd class="empty">{{ tr('Получен') if detail.ack else tr('Не получен') }}</dd>
+          {% if detail.ack %}<dt>{{ tr('Применение') }}</dt><dd>{{ detail.ack.enforcement_status }}</dd><dt>{{ tr('Исполнение') }}</dt><dd>{{ detail.ack.execution_status }}</dd>{% endif %}
+        </dl></section>
+      </aside>
+    </div>
+    {% if error %}<p class="notice warning" role="alert">{{ tr('Команда не сохранена. Срок, права или версия проверки изменились. Проверьте текущее состояние.') }}</p>{% endif %}
+    {% if detail.can_command %}
+    <section class="review-footer">
+      <p class="notice">{{ tr('После команды «На повторную проверку» требуется новое решение K5. Исполнение остаётся заблокированным.') }}</p>
+      <form method="post" action="/desk/reviews" class="review-actions" data-review-form data-remaining="{{ detail.remaining }}">
+        <input type="hidden" name="csrf" value="{{ user.csrf }}"><input type="hidden" name="review_id" value="{{ review.review_id }}"><input type="hidden" name="version" value="{{ review.version }}">
+        <label>{{ tr('Основание команды') }}<select name="reason" required><option value="">{{ tr('Выберите код') }}</option><option>VERIFIED</option><option>RISK</option><option>UNVERIFIABLE</option><option>REQUEST_INVALID</option></select></label>
+        <label class="check"><input type="checkbox" name="confirm" value="yes" required> {{ tr('Подтверждаю, что рассмотрел операцию') }}</label>
+        <div class="command-buttons"><button name="outcome" value="REJECT" disabled>{{ tr('Отклонить') }}</button><button class="primary" name="outcome" value="APPROVE" disabled>{{ tr('На повторную проверку') }}</button></div>
+      </form>
+    </section>
+    {% else %}<p class="notice">{{ tr('Команды для этого состояния недоступны.') if state != 'PENDING' else tr('Команды недоступны. Проверьте права, версию профиля и состояние операции.') }}</p>{% endif %}
+  </section>
+  {% else %}<section class="review-work"><h1>{{ tr('Ручные проверки') }}</h1><p class="empty">{{ tr('Выберите проверку в очереди.') }}</p></section>{% endif %}
+</div>

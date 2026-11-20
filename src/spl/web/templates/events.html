@@ -1,0 +1,34 @@
+{% macro event_table(items, t) %}
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{ t('Журнал решений') }}"><table><thead><tr>
+<th scope="col">{{ t('Время UTC') }}</th><th scope="col">{{ t('Событие') }}</th><th scope="col">{{ t('Решение') }}</th><th scope="col">{{ t('Применение') }}</th><th scope="col">{{ t('Исполнение') }}</th>
+</tr></thead><tbody>
+{% for row in items %}
+{% set result = row.body if row.body.kind == 'RESULT' else row.ack %}
+<tr><td><time>{{ row.created_at.strftime('%d.%m %H:%M:%S') }}</time></td><td><a href="/desk/events/{{ row.key }}">{{ row.body.kind }} {{ icon('arrow-up-right') }}</a><br><code>{{ row.key }}</code></td>
+<td>{{ status_badge(row.action) if row.action else '—' }}{% if row.risk_score is not none %} <code>{{ row.risk_score }}</code>{% endif %}</td>
+<td>{{ result.enforcement_status if result else (t('ACK не получен') if row.action else '—') }}</td>
+<td>{{ result.execution_status if result else '—' }}</td></tr>
+{% else %}<tr><td colspan="5">{{ t('Нет подходящих записей.') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+{% if page == 'events' %}
+<h1>{{ tr('События') }}</h1>
+<form method="get" action="/desk/events" class="panel filters">
+<label>{{ tr('Тип') }}<select name="filter_value"><option value="">{{ tr('Все') }}</option>{% for kind in ['EVENT','DECISION_REQUEST','RESULT','HEARTBEAT'] %}<option{% if kind == filter_value %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+<label>{{ tr('Период') }}<select name="hours"><option value="24">{{ tr('24 часа') }}</option><option value="168"{% if hours == 168 %} selected{% endif %}>{{ tr('7 дней') }}</option></select></label>
+<label>{{ tr('Решение') }}<select name="action"><option value="">{{ tr('Все') }}</option>{% for item in ['ALLOW','REVIEW','BLOCK'] %}<option{% if item == action %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+<label>{{ tr('Фаза') }}<select name="phase"><option value="">{{ tr('Все') }}</option><option{% if phase == 'before' %} selected{% endif %}>before</option></select></label>
+<label>{{ tr('Порядок') }}<select name="sort"><option value="newest">{{ tr('Сначала новые') }}</option><option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>{{ tr('Сначала старые') }}</option></select></label>
+<label>{{ tr('Точный ID') }}<input name="identifier" value="{{ identifier }}" maxlength="120"></label>
+<button class="primary">{{ icon('list-filter') }} {{ tr('Применить фильтр') }}</button></form>
+<section class="panel ledger">{{ event_table(rows, tr) }}</section>
+{% elif page == 'event' %}
+<a class="back" href="/desk/events">{{ icon('rows-3') }} {{ tr('Журнал решений') }}</a>
+<h1>{{ tr('Карточка события') }}</h1><p><code>{{ event_id }}</code></p><div class="grid"><section class="panel"><h2>{{ event.kind }}</h2>
+<dl class="facts"><dt>{{ tr('Корреляция') }}</dt><dd><code>{{ event.correlation_id }}</code></dd><dt>{{ tr('Операция') }}</dt><dd><code>{{ event.operation_id|default(tr('Нет связи'), true) }}</code></dd><dt>{{ tr('Режим') }}</dt><dd>MINIMIZED</dd>
+{% if event.execution_status %}<dt>{{ tr('Применение') }}</dt><dd>{{ event.enforcement_status }}</dd><dt>{{ tr('Исполнение') }}</dt><dd>{{ event.execution_status }}</dd>{% endif %}</dl></section>
+{% if decision %}<section class="panel"><h2>{{ tr('Решение') }} {{ status_badge(decision.action) }} {{ decision.risk_score }} / 100</h2><p>{{ decision.reasons|join(', ') }}</p><p><time>{{ decision.issued_at }}</time> · {{ tr('Политика') }} {{ decision.policy_version }}</p>
+{% if decision.review_id %}<p><a href="/desk/reviews/{{ decision.review_id }}">{{ tr('Открыть REVIEW') }}</a></p>{% endif %}
+{% for signal in decision.detector_signals %}<p class="signal-line">{{ signal.detector }} {{ check_status(signal) }} <code>{{ signal.score if signal.score is not none else '—' }}</code></p>{% else %}<p class="empty">{{ tr('Сигналы не измерены.') }}</p>{% endfor %}</section>
+<section class="panel"><h2>{{ tr('Подтверждения исполнения') }}</h2>{% for row in results if row.body.kind == 'RESULT' %}<p>{{ row.body.enforcement_status }} · {{ row.body.execution_status }} · <time>{{ row.body.applied_at }}</time></p>{% else %}<p class="empty">{{ tr('ACK не получен.') }}</p>{% endfor %}</section>{% endif %}</div>
+{% endif %}

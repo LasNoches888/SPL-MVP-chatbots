@@ -1,0 +1,56 @@
+<h1>{{ tr('Профиль') }}</h1>
+<p>{{ tr('Активная версия') }} <code>{{ profile.profile_version }}</code> · {{ tr('политика') }} {{ profile.policy_version }}</p>
+<div class="grid profile-grid">
+  <section class="panel">
+    <h2>{{ icon('sliders-horizontal') }} {{ tr('Активные настройки') }}</h2>
+    <dl class="facts">
+      <dt>{{ tr('Инструменты') }}</dt><dd>{{ profile.tools|join(', ') or tr('Нет') }}</dd>
+      <dt>{{ tr('Получатели') }}</dt><dd>{{ profile.recipients|join(', ') or tr('Нет') }}</dd>
+      <dt>{{ tr('Порог REVIEW') }}</dt><dd>{{ profile.review_threshold }}</dd>
+      {% if block_at %}<dt>{{ tr('Порог BLOCK') }}</dt><dd>{{ block_at }}</dd>{% endif %}
+      <dt>{{ tr('Срок REVIEW') }}</dt><dd>{{ profile.review_seconds }} {{ tr('с') }}</dd>
+      <dt>{{ tr('Попытка / операция') }}</dt><dd>15 {{ tr('с') }} / 900 {{ tr('с') }}</dd>
+      <dt>{{ tr('Режим') }}</dt><dd>MINIMIZED</dd>
+    </dl>
+    {% if profile.policy_version == 'd1-qwen-secret-v1' %}
+    <p class="notice">{{ tr('При расхождении D1 и Qwen по категории SECRET решение принимает оператор.') }}</p>
+    {% endif %}
+  </section>
+  {% if user.role == 'ADMIN' %}
+  <section class="panel edit-profile">
+    <h2>{{ tr('Создать версию') }}</h2>
+    <form class="profile-form" method="post" action="/desk/profile">
+      <input type="hidden" name="csrf" value="{{ user.csrf }}">
+      <input type="hidden" name="version" value="{{ profile.profile_version }}">
+      <label>{{ tr('Версия политики') }}<input list="policies" name="policy_version" value="{{ profile.policy_version }}" required></label>
+      <datalist id="policies">
+        <option value="vm-v1"><option value="d1-qwen-unseen-v1"><option value="d1-qwen-secret-v1">
+      </datalist>
+      <label>{{ tr('Инструменты через пробел') }}<input name="tools" value="{{ profile.tools|join(' ') }}"></label>
+      <label>{{ tr('Получатели через пробел') }}<input name="recipients" value="{{ profile.recipients|join(' ') }}"></label>
+      <label>{{ tr('Порог REVIEW') }}<input type="number" name="review_threshold" value="{{ profile.review_threshold }}" min="{{ 1 if block_at else 0 }}" max="{{ block_at-1 if block_at else 100 }}" required></label>
+      <label>{{ tr('Срок REVIEW в секундах') }}<input type="number" name="review_seconds" value="{{ profile.review_seconds }}" min="1" max="900" required></label>
+      <label>{{ tr('Основание') }}
+        <select name="reason" required><option value="">{{ tr('Выберите код') }}</option><option>MAINTENANCE</option><option>POLICY_UPDATE</option><option>ACCESS_CHANGE</option></select>
+      </label>
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required> {{ tr('Подтверждаю новую версию') }}</label>
+      <button class="primary">{{ tr('Создать версию') }}</button>
+    </form>
+  </section>
+  {% endif %}
+  {% if profiles and profiles|length > 1 %}
+  <section class="panel">
+    <h2>Профили сервисов</h2>
+    {% for p in profiles %}
+    <p class="revision"><code>{{ p.profile_id }}</code>{% if p.profile_id == profile.profile_id %} · активный{% endif %}<br>
+      {{ p.profile_version }}<br>{{ p.tools|join(', ') }}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section class="panel">
+    <h2>{{ tr('История версий') }}</h2>
+    {% for row in rows %}
+    <p class="revision"><code>{{ row.key }}</code><br>{{ row.body.reason }} · {{ row.body.actor }} · <time>{{ row.body.created_at }}</time></p>
+    {% else %}<p class="empty">{{ tr('История пуста.') }}</p>{% endfor %}
+  </section>
+</div>

@@ -1,0 +1,7 @@
+{% if number > 1 or more %}
+<nav class="pages" aria-label="{{ tr('Страницы') }}">
+  {% if number > 1 %}<a href="?page_number={{ number-1 }}&amp;{{ query }}">{{ tr('Назад') }}</a>{% endif %}
+  <span>{{ tr('Страница') }} {{ number }}</span>
+  {% if more and number < 500 %}<a href="?page_number={{ number+1 }}&amp;{{ query }}">{{ tr('Далее') }}</a>{% endif %}
+</nav>
+{% endif %}

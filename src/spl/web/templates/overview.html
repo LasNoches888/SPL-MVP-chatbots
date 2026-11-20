@@ -1,0 +1,125 @@
+{% macro timer(remaining) %}
+<time data-remaining="{{ remaining }}" data-expired="{{ tr('Срок истёк') }}">{{ remaining|countdown }}</time>
+{% endmacro %}
+{% set total = groups.action.values()|sum %}
+<div class="toolbar">
+  <h1>{{ tr('Обзор') }}</h1>
+  <time class="stamp">{{ trend.end.strftime('%d.%m.%Y   %H:%M:%S') }} UTC</time>
+  <nav class="period" aria-label="{{ tr('Период') }}">
+    {% for period,label in [(24,tr('24 часа')), (168,tr('7 дней'))] %}
+      <a href="?hours={{ period }}" {% if period == hours %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <a href="?hours={{ hours }}" class="square" title="{{ tr('Обновить') }}" aria-label="{{ tr('Обновить') }}">{{ icon('refresh-cw') }}</a>
+</div>
+<section class="panel panorama">
+  <div class="dial">
+    <svg viewBox="0 0 320 320" role="img" aria-label="{{ tr('Динамика решений') }} · UTC">
+      <circle cx="160" cy="160" r="122" class="axis"/>
+      {% for x,y,u,v in clock.ticks %}<line class="tick" x1="{{ x }}" y1="{{ y }}" x2="{{ u }}" y2="{{ v }}"/>{% endfor %}
+      {% for x,y,u,v,stamp,count,today in clock.bars %}
+      {% if count %}<line class="bar {{ 'today' if today }}" x1="{{ x }}" y1="{{ y }}" x2="{{ u }}" y2="{{ v }}"><title>{{ stamp.strftime('%d.%m %H:%M') }} UTC · {{ count }}</title></line>{% endif %}
+      {% endfor %}
+      <circle class="now" cx="{{ clock.pointer[0] }}" cy="{{ clock.pointer[1] }}" r="4"/>
+      {% for x,y,label in clock.labels %}<text x="{{ x }}" y="{{ y }}">{{ label }}</text>{% endfor %}
+    </svg>
+    <div><strong>{{ total|digits }}</strong>{{ tr('за сутки') if hours == 24 else tr('за неделю') }}</div>
+  </div>
+  <div class="summary">
+    <div class="heading"><h2>{{ tr('Решения за сутки') if hours == 24 else tr('Решения за неделю') }}</h2>
+      <span class="muted">{{ trend.cutoff.strftime('%d.%m %H:%M') }} — {{ trend.end.strftime('%d.%m %H:%M') }} UTC</span>
+    </div>
+    {% for action, label, glyph in [('ALLOW', tr('Разрешено'), 'circle-check'), ('REVIEW', tr('На проверку'), 'scan-eye'), ('BLOCK', tr('Заблокировано'), 'ban')] %}
+    {% set count = groups.action[action] %}
+    <a class="metric {{ action|lower }}" href="/desk/events?filter_value=DECISION_REQUEST&amp;hours={{ hours }}&amp;action={{ action }}">
+      <div><span>{{ icon(glyph) }}{{ label }}</span><strong>{{ count|digits }}</strong></div>
+      <svg viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="tint-{{ action }}" x2="0" y2="1">
+          <stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </linearGradient></defs>
+        {% set points = trend.counts[action]|sparkline %}
+        {% if count %}<polygon fill="url(#tint-{{ action }})" points="0,56 {{ points }} 400,56"/>{% endif %}
+        <polyline fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-width="1.6" points="{{ points }}"/>
+      </svg>
+      <b>{{ ('%.1f'|format(100*count/total)|replace('.', ',' if lang == 'ru' else '.')) ~ '%' if total else '—' }}</b>
+      {{ icon('arrow-up-right') }}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<div class="overview-grid">
+  <section class="panel waiting">
+    <div class="heading"><h2>{{ tr('Ручные проверки') }} <span class="counter">{{ groups.queue.open }}</span></h2>
+      <a href="/desk/reviews?filter_value=PENDING" aria-label="{{ tr('К очереди') }}">{{ tr('По сроку') }} {{ icon('arrow-up-right') }}</a>
+    </div>
+    {% if queue %}
+    <div class="queue-row captions"><span>{{ tr('Операция') }}</span><span>{{ tr('Риск') }}</span><span>{{ tr('Осталось') }}</span></div>
+    {% for row in queue %}
+    <a class="queue-row" href="/desk/reviews/{{ row.key }}" title="{{ row.key }}">
+      {{ op_label(row.body.binding.operation_type) }}
+      <code>{{ row.risk_score if row.risk_score is not none else '—' }}</code>
+      {{ timer((row.body.expires_at|epoch) - trend.end.timestamp()) }}
+    </a>
+    {% endfor %}
+    {% else %}
+    <div class="blank">{{ icon('inbox') }}<strong>{{ tr('В очереди нет записей.') }}</strong>
+    <a href="/desk/reviews">{{ tr('История проверок') }} {{ icon('arrow-right') }}</a></div>
+    {% endif %}
+  </section>
+  <section class="panel nearest">
+    <svg class="ribbon" viewBox="0 0 390 350" preserveAspectRatio="none" aria-hidden="true">
+      {% for i in range(32) %}<path d="M140 {{ 380+i*3 }} C195 {{ 160+i*6 }} 335 {{ 430-i*8 }} 420 {{ 100+i*3 }}"/>{% endfor %}
+    </svg>
+    <div class="heading"><h2>{{ tr('Ближайшая проверка') }}</h2>
+      {% if nearest %}<code title="{{ nearest.review.review_id }}">#{{ nearest.review.review_id[:6]|upper }}</code>{% endif %}
+    </div>
+    {% if nearest %}
+    <div class="timer">{{ icon('timer') }}{{ timer(nearest.remaining) }}</div>
+    <h3>{{ operation_labels.get(nearest.review.binding.operation_type, tr('Операция')) }}</h3>
+    {% if nearest.initial %}
+    <p>{{ tr('Риск') }} <b>{{ nearest.initial.risk_score }} / 100</b>
+      {% if nearest.review.scope.profile_version == profile.profile_version %} · {{ tr('Порог') }} {{ profile.review_threshold }}{% endif %}
+    </p>
+    <div class="signals">{% for signal in nearest.initial.detector_signals %}
+      <span title="{{ signal.status }}">{{ icon('circle-check' if signal.status == 'OK' else 'circle-alert') }} {{ 'Qwen 4B' if signal.detector == 'QWEN_4B' else signal.detector }}</span>
+    {% endfor %}</div>
+    {% endif %}
+    <a class="button" href="/desk/reviews/{{ nearest.review.review_id }}">{{ tr('Открыть проверку') }} {{ icon('arrow-right') }}</a>
+    {% else %}
+    <div class="idle">{{ icon('circle-check') }}<h3>{{ tr('Нет срочных задач') }}</h3>
+      <p>{{ tr('Новые запросы на проверку появятся здесь.') }}</p></div>
+    <a class="button" href="/desk/profile">{{ tr('Параметры проверки') }} {{ icon('arrow-right') }}</a>
+    {% endif %}
+  </section>
+  <section class="panel recent">
+    <div class="heading"><h2>{{ tr('Последние решения') }} <span data-live hidden>LIVE</span></h2>
+      <a href="/desk/events?hours={{ hours }}&amp;filter_value=DECISION_REQUEST">{{ tr('В журнал') }} {{ icon('arrow-up-right') }}</a>
+    </div>
+    {% if groups.recent %}
+    <div class="log-row captions"><span>{{ tr('Время UTC') }}</span><span>{{ tr('Операция') }}</span><span>{{ tr('Риск') }}</span><span>{{ tr('Решение') }}</span></div>
+    {% for row in groups.recent %}
+    <a class="log-row" href="/desk/events/{{ row.key }}">
+      <time>{{ row.created_at.strftime('%H:%M:%S') }}</time>
+      {{ op_label(row.operation_type) }}
+      <span class="risk {{ row.action|lower }}">{{ row.risk_score if row.risk_score is not none else '—' }}
+      <svg viewBox="0 0 35 12" aria-hidden="true">{% for i in range(7) %}<rect x="{{ i*5 }}" width="3.5" height="12" opacity="{{ 1 if i*100 < (row.risk_score or 0)*7 else 0.16 }}"/>{% endfor %}</svg></span>
+      {{ status_badge(row.action) if row.action else '—' }} {{ icon('chevron-right') }}
+    </a>
+    {% endfor %}
+    {% else %}<div class="blank">{{ icon('rows-3') }}{{ tr('За период нет решений.') }}</div>{% endif %}
+  </section>
+</div>
+<footer class="desk-status">
+  <a href="/desk/health">SDK {{ sdk() }}</a>
+  {% for key,label in [('policy',tr('Политика')),('audit',tr('Аудит'))] %}
+  <span class="state {{ 'positive' if checks[key]=='OK' else 'danger' }}">{{ label }} · {{ checks[key] }}</span>
+  {% endfor %}
+  <details><summary>{{ tr('Подтверждения ALLOW') }}</summary>
+    <p>SUCCEEDED · {{ groups.ack.succeeded }} &nbsp; UNKNOWN · {{ groups.ack.unknown }}</p></details>
+  <span>{{ tr('ACK получен') }}: {{ groups.ack.received|digits }} / {{ groups.ack.total|digits }}</span>
+  <span class="{{ 'warning' if groups.ack.total > groups.ack.received }}">{{ tr('ACK не получен') }}: {{ (groups.ack.total - groups.ack.received)|digits }}</span>
+</footer>
+<details class="trend-data">
+  <summary>{{ tr('Значения UTC') }} · {{ trend.minutes }} {{ tr('мин') }}</summary>
+  <ul>{% for start,n in trend.series %}<li>{{ start.strftime('%d.%m %H:%M') }} · {{ n }}</li>{% endfor %}</ul>
+</details>

@@ -1,0 +1,93 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+{% macro logo() %}
+<svg aria-hidden="true" class="mark" viewBox="0 0 36 36" fill="currentColor">
+  <path d="M0 16L16 0H24L8 16L16 24H8Z M28 12L36 20L20 36H12L28 20L20 12Z M20 8L24 12L16 20L12 16Z M16 28L12 24L20 16L24 20Z"/>
+</svg><span>SPL</span>
+{% endmacro %}
+{% macro op_label(kind) %}
+<span class="operation">{{ icon({'input':'arrow-down-left','tool_call':'box','tool_result':'braces','output':'arrow-up-right'}.get(kind, 'activity')) }}
+{{ tr('Результат инструмента') if page == 'overview' and kind == 'tool_result' else operation_labels.get(kind, tr('Операция')) }}</span>
+{% endmacro %}
+{% macro check_status(signal) %}
+{% if signal.inference_ms is defined and signal.inference_ms is not none %}<code>{{ signal.inference_ms }} {{ tr('мс') }}</code> · {% endif %}
+{% if signal.detail and signal.detail.data_sufficiency == 'INSUFFICIENT' and signal.detail.technical_status == 'OK' %}
+  <span class="warning">{{ tr('Недостаточно данных') }}</span>
+{% else %}<span class="{{ 'positive' if signal.status == 'OK' else 'danger' }}">{{ signal.status }}</span>{% endif %}
+{% endmacro %}
+{% macro status_badge(value) %}<span class="status {{ value|lower }}">{{ value }}</span>{% endmacro %}
+{% macro sdk() %}
+<span class="state {{ 'positive' if age is not none and age < 45 else 'warning' }}">
+  {{ tr('Не измерено') if age is none else (tr('Недоступен') if age >= 45 else tr('На связи')) ~ ' · ' ~ age ~ ' ' ~ tr('с назад') }}
+</span>
+{% endmacro %}
+<!doctype html>
+<html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ views.get(page) or tr('Консоль безопасности') }} · SPL</title>
+<link rel="stylesheet" href="/assets/desk.css"><script src="/assets/desk.js"></script></head>
+<body class="page-{{ page }}">
+<a href="#content" class="skip">{{ tr('К содержанию') }}</a>
+{% include 'icons.html' %}
+<header class="topbar">
+  <div class="identity">
+    <a class="brand" href="{{ '/desk/overview' if user else '/login' }}">{{ logo() }}</a>
+    {% if user %}<span class="service">{{ user.service_id }}</span>{% endif %}
+  </div>
+  {% if user %}
+  <nav class="tabs" aria-label="{{ tr('Консоль') }}">
+    {% for key,label in views.items() %}
+    <a href="/desk/{{ key }}" {% if key == page or (key == 'events' and page == 'event') %}aria-current="page"{% endif %}>
+      {{ icon(['panels-top-left','rows-3','inbox','activity','sliders-horizontal'][loop.index0]) }}{{ label }}
+    </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  <div class="tools">
+    {% if page == 'overview' %}
+      <a href="/desk/health" class="sdk-link" aria-label="SDK">{{ sdk() }}</a>
+    {% endif %}
+    {% if user %}<a href="/desk/reviews?filter_value=PENDING" class="square alert-link" aria-label="{{ tr('Открытые проверки') }}" title="{{ tr('Открытые проверки') }}">{{ icon('inbox') }}{% if groups and groups.queue.open %}<i></i>{% endif %}</a>{% endif %}
+    <button class="square theme-toggle" type="button" aria-pressed="false" aria-label="{{ tr('Светлая тема') }}" title="{{ tr('Светлая тема') }}" data-theme-toggle>{{ icon('sun') }}{{ icon('moon') }}</button>
+    <a class="square" href="?lang={{ 'en' if lang == 'ru' else 'ru' }}" hreflang="{{ 'en' if lang == 'ru' else 'ru' }}" aria-label="{{ tr('Язык') }} · {{ 'English' if lang == 'ru' else 'RU' }}" data-language>{{ 'EN' if lang == 'ru' else 'RU' }}</a>
+    {% if user %}
+    <span class="avatar" title="{{ user.name }} · {{ tr('Администратор') if user.role == 'ADMIN' else tr('Оператор') }}">{{ user.name.removeprefix('spl-')[:2]|upper }}</span>
+    <form method="post" action="/desk/logout"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button class="square" aria-label="{{ tr('Выйти') }}" title="{{ tr('Выйти') }}">{{ icon('log-out') }}</button></form>
+    {% endif %}
+  </div>
+</header>
+<main id="content" tabindex="-1">
+{% if page == 'login' %}
+  <section class="auth">
+    <div class="auth-art" aria-hidden="true">
+      <svg viewBox="0 0 560 460" fill="none">
+      <defs><linearGradient id="wave"><stop stop-color="#75ddcd"/><stop offset=".64" stop-color="#9685f6"/><stop offset="1" stop-color="#d8cfff"/></linearGradient></defs>
+      {% for i in range(57) %}
+      <path d="M-50 {{ 270 + i*2 }} C120 {{ -190 + i*7 }} 250 {{ 600 - i*9 }} 610 {{ 74 + i*5 }}" stroke="url(#wave)" stroke-opacity=".65"/>
+      {% endfor %}
+      </svg>
+    </div>
+    <div class="auth-form">
+      <div class="eyebrow">SPL / Control Desk</div>
+      <h1>{{ tr('Вход') }}</h1>
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="/login">
+        <input type="hidden" name="csrf" value="{{ login_csrf }}">
+        <label>{{ tr('Учётная запись') }}<input name="name" autocomplete="username" required maxlength="64"></label>
+        <label>{{ tr('Пароль') }}<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="primary">{{ tr('Войти') }}{{ icon('arrow-right') }}</button>
+      </form>
+    </div>
+  </section>
+{% elif page == 'error' %}
+  <section class="panel error"><h1>{{ tr('Команда не сохранена') }}</h1>
+  <p role="alert">{{ error }}</p><p>{{ tr('Обновите страницу перед повторной попыткой.') }}</p>
+  <a class="button" href="/desk/overview">{{ tr('К обзору') }} {{ icon('arrow-right') }}</a></section>
+{% elif page == 'overview' %}{% include 'overview.html' %}
+{% elif page == 'reviews' %}{% include 'review.html' %}
+{% elif page == 'events' or page == 'event' %}{% include 'events.html' %}
+{% elif page == 'health' %}{% include 'health.html' %}
+{% elif page == 'profile' %}{% include 'profile.html' %}
+{% endif %}
+{% if page in ('events','profile') %}{% include 'pagination.html' %}{% endif %}
+</main></body></html>
