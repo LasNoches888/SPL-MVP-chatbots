@@ -1,0 +1,61 @@
+name: spl-integrated-mvp
+x-app: &app
+  image: spl-integrated-app:local
+  build:
+    context: ../..
+    dockerfile: deploy/vm/Dockerfile
+  network_mode: host
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+  env_file: ../../runtime/core.env
+  volumes:
+    - ../../runtime/core:/runtime:rw
+    - ../../models:/models:ro
+services:
+  db:
+    image: postgres@sha256:5660c2cbfea50c7a9127d17dc4e48543eedd3d7a41a595a2dfa572471e37e64c
+    env_file: ../../runtime/db.env
+    ports: ['127.0.0.1:55473:5432']
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, spl]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  detector:
+    image: ${SPL_LLAMA_IMAGE:?Set the pinned llama.cpp image}
+    network_mode: host
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    volumes:
+      - ../../models:/models:ro
+      - ../../runtime/core/qwen.key:/run/qwen.key:ro
+    command: [-m, /models/base.gguf, --lora, /models/adapter.gguf, --host, 127.0.0.1, --port, '58081',
+              --alias, spl-vm-qwen, --parallel, '1', --ctx-size, '2048', --threads, '4', --reasoning, 'off',
+              --jinja, --no-webui, --log-disable, --api-key-file, /run/qwen.key]
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:58081/health']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+  core:
+    <<: *app
+    depends_on:
+      db: {condition: service_healthy}
+    command: [python, -m, uvicorn, 'src.spl.api.runtime:create_runtime_app', --factory, --host, 127.0.0.1, --port, '58443',
+              --ssl-certfile, /runtime/tls.crt, --ssl-keyfile, /runtime/tls.key, --no-access-log, --no-proxy-headers, --ws, none]
+  receiver:
+    <<: *app
+    env_file: []
+    volumes:
+      - ../../runtime/receiver:/runtime:ro
+      - ../../runtime/receiver-state:/state
+    command: [python, -m, role_c.fixture, receiver, --host, 127.0.0.1, --port, '58444']
+volumes:
+  database:
