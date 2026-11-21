@@ -1,0 +1,90 @@
+name: spl-role-c-mvp
+x-runtime: &runtime
+  image: spl-role-c:0.1.0
+  build:
+    context: ../..
+    dockerfile: deploy/role-c/Dockerfile
+  init: true
+  read_only: true
+  user: "1000:1000"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+  mem_limit: 256m
+  cpus: 1.0
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  networks: [isolated]
+  logging:
+    driver: local
+    options:
+      max-size: 5m
+      max-file: "2"
+services:
+  fixture-core:
+    <<: *runtime
+    command: [python, -m, role_c.fixture, core]
+    volumes:
+      - ./runtime/tls.crt:/runtime/tls.crt:ro
+      - ./runtime/tls.key:/runtime/tls.key:ro
+      - ./runtime/client.key:/runtime/client.key:ro
+      - ./runtime/operator.key:/runtime/operator.key:ro
+      - ./runtime/core-state:/state
+    healthcheck: &fixture-health
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import http.client, json, ssl, sys
+          tls = ssl.create_default_context(cafile='/runtime/tls.crt')
+          conn = http.client.HTTPSConnection('localhost', 8443, context=tls, timeout=2)
+          conn.request('GET', '/health/live')
+          response = conn.getresponse()
+          sys.exit(response.status != 200 or json.load(response).get('state') != 'OK')
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  receiver:
+    <<: *runtime
+    command: [python, -m, role_c.fixture, receiver]
+    volumes:
+      - ./runtime/tls.crt:/runtime/tls.crt:ro
+      - ./runtime/tls.key:/runtime/tls.key:ro
+      - ./runtime/client.key:/runtime/client.key:ro
+      - ./runtime/operator.key:/runtime/operator.key:ro
+      - ./runtime/receiver-state:/state
+    healthcheck: *fixture-health
+  demo:
+    <<: *runtime
+    profiles: [tools]
+    command: [python, -m, role_c.demo]
+    environment:
+      SPL_CORE_URL: https://fixture-core:8443
+      SPL_RECEIVER_URL: https://receiver:8443
+    volumes:
+      - ./runtime/tls.crt:/runtime/tls.crt:ro
+      - ./runtime/client.key:/runtime/client.key:ro
+      - ./runtime/digest.key:/runtime/digest.key:ro
+      - ./runtime/client-state:/state
+    depends_on:
+      fixture-core: {condition: service_healthy}
+      receiver: {condition: service_healthy}
+  tests:
+    <<: *runtime
+    profiles: [tools]
+    command: [python, scripts/role_c_tests.py]
+  network-tests:
+    <<: *runtime
+    profiles: [tools]
+    command: [python, -m, role_c.network_checks]
+    volumes:
+      - ./runtime/tls.crt:/runtime/tls.crt:ro
+      - ./runtime/client.key:/runtime/client.key:ro
+      - ./runtime/digest.key:/runtime/digest.key:ro
+      - ./runtime/operator.key:/runtime/operator.key:ro
+    depends_on:
+      fixture-core: {condition: service_healthy}
+      receiver: {condition: service_healthy}
+networks:
+  isolated:
+    internal: true
