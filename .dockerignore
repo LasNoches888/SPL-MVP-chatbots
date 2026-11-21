@@ -1,0 +1,10 @@
+.git
+.venv
+runtime
+models
+**/__pycache__
+**/*.sqlite*
+deploy/role-c/runtime
+outputs
+work
+.env*
