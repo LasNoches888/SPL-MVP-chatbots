@@ -1,0 +1,157 @@
+ Container spl-role-c-mvp-receiver-1 Running
+ Container spl-role-c-mvp-fixture-core-1 Running
+ Container spl-role-c-mvp-receiver-1 Waiting
+ Container spl-role-c-mvp-fixture-core-1 Waiting
+ Container spl-role-c-mvp-receiver-1 Healthy
+ Container spl-role-c-mvp-fixture-core-1 Healthy
+ Container spl-role-c-mvp-network-tests-run-91a9074864ce Creating
+ Container spl-role-c-mvp-network-tests-run-91a9074864ce Created
+{"state": "OK", "rule": "STARTUP_INTEGRITY", "mismatches": []}
+{
+  "scope": "ROLE_C_CONTRACT_FIXTURE_NOT_MVP_ACCEPTANCE",
+  "checks": [
+    {
+      "case": "ALLOW-0",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-1",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-2",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-3",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-4",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-5",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-6",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-7",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-8",
+      "status": "PASS"
+    },
+    {
+      "case": "ALLOW-9",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-0",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-1",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-2",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-3",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-4",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-5",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-6",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-7",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-8",
+      "status": "PASS"
+    },
+    {
+      "case": "REVIEW-9",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-0",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-1",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-2",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-3",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-4",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-5",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-6",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-7",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-8",
+      "status": "PASS"
+    },
+    {
+      "case": "BLOCK-9",
+      "status": "PASS"
+    },
+    {
+      "case": "30-known-secret-cases",
+      "status": "PASS"
+    },
+    {
+      "case": "wrong-key-rejected",
+      "status": "PASS"
+    },
+    {
+      "case": "untrusted-ca-rejected",
+      "status": "PASS"
+    },
+    {
+      "case": "nonce-replay-rejected",
+      "status": "PASS"
+    }
+  ],
+  "initial_allow": 10,
+  "initial_review": 10,
+  "initial_block": 10,
+  "independent_effects_delta": 15,
+  "known_secret_tests": 30,
+  "real_review_wait_seconds": 16,
+  "status": "PASS"
+}

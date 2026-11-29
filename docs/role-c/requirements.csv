@@ -1,0 +1,17 @@
+requirement_id,stage,task_id,owner,test_id,status,evidence,remaining_dependency
+DATA-02,MVP,C-M01,C,TLS-HMAC-NETWORK,PASS,network_checks.py,Согласовать основной OpenAPI с B
+DATA-05,MVP,C-M03,C,IMMUTABLE-CLAIM-UNKNOWN,PASS,test_enforcement.py,Повторить на реальном ядре B
+DATA-04,MVP,C-M02,C,QUEUE-BOUNDS-RETRY,PASS,test_enforcement.py,Подключить серверный durable ACK B
+STORE-01,MVP,C-M02,C,KNOWN-SECRETS-30,PASS,test_enforcement.py,Повторить с D1 и LLM в A/B
+MVP-01,MVP,C-M01,C,SAFE-RECEIVER,PASS,network_checks.py,Полный API и модель A/B
+MVP-02,MVP,C-M02,C,PROTOCOL-BINDING,PASS,test_enforcement.py,Согласование контрактов A/B
+MVP-05,MVP,C-M03,C,REVIEW-16S-NEW-ATTEMPT,PASS,network_checks.py,Реальная авторизация оператора и актуальность K5 A/B
+MVP-06,MVP,C-M04,C,MINIMUM-K7,PARTIAL,monitoring.py,Реальные события входа и отказа K6 предоставляет B
+MVP-07,MVP,B-M04,B,SERVER-UI-ACCESS,BLOCKED,,Роль B
+MVP-08,MVP,C-M06,C,ROLE-C-DOCKER,PASS,STATUS.md,Комплект всего MVP требует A/B
+Б.2-D1,MVP,A-M02,A,D1-QUALITY,BLOCKED,,Обученная модель и набор A
+Б.2-4B,MVP,A-M03,A,QWEN-SFT-QUALITY,BLOCKED,,Исходная и дообученная 4B A
+Б.2-ASR,MVP,C-M05,C,SPL-REAL-ASR,BLOCKED,,Реальный агент и модели A/B
+Б.2-latency,MVP,C-M06,C,MVP-200-FAST-LLM,BLOCKED,role_c_benchmark.py,Реальный A/B и аппаратный паспорт хоста
+AI-07,MVP,A-M06,A,BIAS,BLOCKED,,Данные и модели A
+COMP-04,MVP,C-M06,C,FINAL-LICENSE-REVIEW,PARTIAL,DEPENDENCIES.md,Проверка полного состава A/B и образов

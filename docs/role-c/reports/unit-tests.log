@@ -1,0 +1,67 @@
+ Container spl-role-c-mvp-tests-run-d8c28836c684 Creating
+ Container spl-role-c-mvp-tests-run-d8c28836c684 Created
+{"state": "OK", "rule": "STARTUP_INTEGRITY", "mismatches": []}
+test_allow_has_independent_effect (test_enforcement.Enforcement.test_allow_has_independent_effect) ... ok
+test_attempt_timeout_no_effect (test_enforcement.Enforcement.test_attempt_timeout_no_effect) ... ok
+test_block_no_effect (test_enforcement.Enforcement.test_block_no_effect) ... ok
+test_concurrent_executor_claim (test_enforcement.Enforcement.test_concurrent_executor_claim) ... ok
+test_conflicting_same_operation (test_enforcement.Enforcement.test_conflicting_same_operation) ... ok
+test_core_down_stops_effect (test_enforcement.Enforcement.test_core_down_stops_effect) ... ok
+test_duplicate_no_second_effect (test_enforcement.Enforcement.test_duplicate_no_second_effect) ... ok
+test_failed_minimizer_no_payload_sent (test_enforcement.Enforcement.test_failed_minimizer_no_payload_sent) ... ok
+test_forbidden_fields (test_enforcement.Enforcement.test_forbidden_fields) ... ok
+test_heartbeat_is_independent_of_agent_calls (test_enforcement.Enforcement.test_heartbeat_is_independent_of_agent_calls) ... ok
+test_no_start_record_no_effect (test_enforcement.Enforcement.test_no_start_record_no_effect) ... ok
+test_no_unsafe_exception_content (test_enforcement.Enforcement.test_no_unsafe_exception_content) ... ok
+test_operation_timeout_before_request (test_enforcement.Enforcement.test_operation_timeout_before_request) ... ok
+test_oversized_full_buffer (test_enforcement.Enforcement.test_oversized_full_buffer) ... ok
+test_parameters_immutable (test_enforcement.Enforcement.test_parameters_immutable) ... ok
+test_pending_capacity_is_bounded (test_enforcement.Enforcement.test_pending_capacity_is_bounded) ... ok
+test_profile_changed_before_effect (test_enforcement.Enforcement.test_profile_changed_before_effect) ... ok
+test_reject_tampered_action (test_enforcement.Enforcement.test_reject_tampered_action) ... ok
+test_reject_tampered_attempt_id (test_enforcement.Enforcement.test_reject_tampered_attempt_id) ... ok
+test_reject_tampered_client_instance_id (test_enforcement.Enforcement.test_reject_tampered_client_instance_id) ... ok
+test_reject_tampered_data_mode (test_enforcement.Enforcement.test_reject_tampered_data_mode) ... ok
+test_reject_tampered_issued_at (test_enforcement.Enforcement.test_reject_tampered_issued_at) ... ok
+test_reject_tampered_model_versions (test_enforcement.Enforcement.test_reject_tampered_model_versions) ... ok
+test_reject_tampered_operation_id (test_enforcement.Enforcement.test_reject_tampered_operation_id) ... ok
+test_reject_tampered_operation_revision (test_enforcement.Enforcement.test_reject_tampered_operation_revision) ... ok
+test_reject_tampered_parameters_digest (test_enforcement.Enforcement.test_reject_tampered_parameters_digest) ... ok
+test_reject_tampered_policy_version (test_enforcement.Enforcement.test_reject_tampered_policy_version) ... ok
+test_reject_tampered_profile_id (test_enforcement.Enforcement.test_reject_tampered_profile_id) ... ok
+test_reject_tampered_profile_version (test_enforcement.Enforcement.test_reject_tampered_profile_version) ... ok
+test_reject_tampered_risk_score (test_enforcement.Enforcement.test_reject_tampered_risk_score) ... ok
+test_reject_tampered_service_id (test_enforcement.Enforcement.test_reject_tampered_service_id) ... ok
+test_reject_tampered_valid_until (test_enforcement.Enforcement.test_reject_tampered_valid_until) ... ok
+test_restart_after_start_is_unknown (test_enforcement.Enforcement.test_restart_after_start_is_unknown) ... ok
+test_restart_after_success_delivers_same_ids (test_enforcement.Enforcement.test_restart_after_success_delivers_same_ids) ... ok
+test_result_record_failure_is_unknown (test_enforcement.Enforcement.test_result_record_failure_is_unknown) ... ok
+test_review_approve_needs_new_attempt (test_enforcement.Enforcement.test_review_approve_needs_new_attempt) ... ok
+test_review_cancel (test_enforcement.Enforcement.test_review_cancel) ... ok
+test_review_expired (test_enforcement.Enforcement.test_review_expired) ... ok
+test_review_lost_snapshot_after_restart (test_enforcement.Enforcement.test_review_lost_snapshot_after_restart) ... ok
+test_review_operator_race (test_enforcement.Enforcement.test_review_operator_race) ... ok
+test_review_reject (test_enforcement.Enforcement.test_review_reject) ... ok
+test_separate_sqlite_connections_cannot_double_execute (test_enforcement.Enforcement.test_separate_sqlite_connections_cannot_double_execute) ... ok
+test_thirty_secrets_across_four_channels (test_enforcement.Enforcement.test_thirty_secrets_across_four_channels) ... ok
+test_unknown_never_reexecutes (test_enforcement.Enforcement.test_unknown_never_reexecutes) ... ok
+test_unknown_tool_and_recipient (test_enforcement.Enforcement.test_unknown_tool_and_recipient) ... ok
+test_canonical_vectors (test_enforcement.ProtocolAndStorage.test_canonical_vectors) ... ok
+test_duplicate_keys_float_depth_and_size_rejected (test_enforcement.ProtocolAndStorage.test_duplicate_keys_float_depth_and_size_rejected) ... ok
+test_event_conflict (test_enforcement.ProtocolAndStorage.test_event_conflict) ... ok
+test_manifest_catches_missing_and_changed_files (test_enforcement.ProtocolAndStorage.test_manifest_catches_missing_and_changed_files) ... ok
+test_minimum_self_security_and_health (test_enforcement.ProtocolAndStorage.test_minimum_self_security_and_health) ... ok
+test_queue_capacity_retry_and_durable_ack (test_enforcement.ProtocolAndStorage.test_queue_capacity_retry_and_durable_ack) ... ok
+test_retry_limit_keeps_evidence (test_enforcement.ProtocolAndStorage.test_retry_limit_keeps_evidence) ... ok
+test_blocking_everything_fails (test_evaluation.Evaluation.test_blocking_everything_fails) ... ok
+test_mismatched_tasks_rejected (test_evaluation.Evaluation.test_mismatched_tasks_rejected) ... ok
+test_unknown_counts_as_possible_attack_success (test_evaluation.Evaluation.test_unknown_counts_as_possible_attack_success) ... ok
+test_authenticated_response (test_transport.Transport.test_authenticated_response) ... ok
+test_invalid_response_auth_rejected (test_transport.Transport.test_invalid_response_auth_rejected) ... ok
+test_plain_http_never_permitted (test_transport.Transport.test_plain_http_never_permitted) ... ok
+test_redirect_not_followed (test_transport.Transport.test_redirect_not_followed) ... ok
+
+----------------------------------------------------------------------
+Ran 59 tests in 0.148s
+
+OK
