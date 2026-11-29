@@ -1,0 +1,15 @@
+requirement,scope,test,result
+ARCH,A-M01 K4/K5 and local inference ports,docs/adr/0001-role-a-modules-and-inference.md,proposal_pending_B_C_review
+DET-01,A-M01 multi-label and technical status contracts,tests/role_a/test_contracts.py,synthetic_contract_pass
+DET-05,A-M01 profile routing and invalid inference output,tests/role_a/test_contracts.py,synthetic_contract_pass
+DEC-01,A-M01 baseline plan and K5 draft with attempt and deadline checks,tests/role_a/test_decision.py,synthetic_contract_pass
+DEC-02,A-M01 external C4 envelope and effect check from candidate drafts,tests/role_a/test_contracts.py,synthetic_contract_pass
+SET-01–06,A-M02/A-M03 source declarations grouped split composition annotation checks,tests/role_a/test_offline.py,synthetic_pipeline_pass
+MVP-04,A-M02 validation threshold and independent D1 evaluation,tests/role_a/test_offline.py,synthetic_pipeline_pass
+AI-04/05,A-M03 paired Qwen evaluation format deadline and evidence scoring,tests/role_a/test_offline.py,synthetic_pipeline_pass
+DET-05,A-M04 mandatory and optional inference under shared budget,tests/role_a/test_runtime.py,synthetic_runtime_pass
+MVP-05,A-M04 thirty candidate decisions and current SDK boundary,tests/role_a/test_runtime.py,synthetic_runtime_pass
+DEC-07–09,A-M05 current bindings expiry revocation and reuse,tests/role_a/test_runtime.py,synthetic_runtime_pass
+AI-07,A-M06 group metrics drift and repeatability reports,tests/role_a/test_offline.py,synthetic_pipeline_pass
+AT-26,A-M06 timing and resource aggregation,tests/role_a/test_offline.py,synthetic_pipeline_pass
+SEC-03,A-M03 separated Qwen messages for SFT and inference,tests/role_a/test_offline.py,synthetic_contract_pass
