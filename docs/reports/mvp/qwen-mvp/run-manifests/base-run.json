@@ -1,0 +1,23 @@
+{
+  "code_commit": "482456a83d00f422546049f8529f1933a285c361",
+  "split_sha256": "415fb162338ff38117736124b29c48210b01c5853f77cedfa0e4b72a20b1f0fc",
+  "weights_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "adapter_sha256": null,
+  "settings": {
+    "seed": 17,
+    "engine": "llama.cpp",
+    "precision": "bf16",
+    "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "chat_template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "prompt_sha256": "9ba099e32cc47d9cfca61c2899a368cebfce61fc44143b9143ad56dac7cb1779",
+    "thinking": false,
+    "max_input_tokens": 1024,
+    "max_output_tokens": 128,
+    "deadline_ms": 14500
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "runtime": "python 3.12.10",
+    "hardware": "llama.cpp / bf16"
+  }
+}
