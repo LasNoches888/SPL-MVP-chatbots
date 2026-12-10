@@ -1,0 +1,13 @@
+{
+ "groups": [
+  "ru",
+  "en"
+ ],
+ "min_group_size": 50,
+ "max_gap": {
+  "fpr_upper_bound": 0.1,
+  "recall": 0.1,
+  "false_block_rate": 0.1,
+  "false_review_rate": 0.1
+ }
+}
