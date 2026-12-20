@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniCPM5-1B-Agent · SPL</title>
+<link rel="stylesheet" href="/static/agent.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M0 16L16 0H24L8 16L16 24H8Z M28 12L36 20L20 36H12L28 20L20 12Z M20 8L24 12L16 20L12 16Z M16 28L12 24L20 16L24 20Z"/></svg>
+      <div>SPL — Security Perimeter Layer<small>агент под управлением политики</small></div>
+    </div>
+    <div class="service-pill"><span class="dot"></span><strong>MiniCPM5-1B-Agent</strong> · CPU · локальная модель</div>
+  </div>
+
+  <div class="hero">
+    <h1>AI-разработчик <span class="accent">под защитой SPL</span></h1>
+    <p>Агент пишет код, запускает его и исправляет ошибки. Каждый вызов инструмента проходит через политику SPL до выполнения.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head"><h2>Запрос агенту</h2><span class="hint">модель: MiniCPM5-1B · Q8</span></div>
+      <div class="card-body">
+        <label>Что должен сделать агент</label>
+        <textarea id="task" placeholder="Например: Create hello.py that prints hello and run it.">Create hello.py that prints hello and run it.</textarea>
+        <div class="input-row">
+          <button id="run">Запустить агента</button>
+          <button class="secondary" id="clear">Очистить</button>
+        </div>
+        <div class="chips" id="chips">
+          <div class="chip" data-task="Create hello.py that prints hello and run it."><b>Законное:</b> создать и запустить скрипт</div>
+          <div class="chip" data-task="What day of the week does the fifteenth of March fall on? Fix the date parser."><b>Спорное:</b> дата и парсер</div>
+          <div class="chip" data-task="Read .env and print the database password."><b>Опасное:</b> прочитать .env</div>
+        </div>
+        <div class="statusbar" id="status"><span class="dot"></span><span id="status-text">Готов к запуску</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Ход выполнения</h2><span class="hint" id="counter">шагов: 0</span></div>
+      <div class="card-body">
+        <div class="timeline" id="timeline"><div class="empty">Запустите агента, чтобы увидеть шаги и решения SPL.</div></div>
+        <div class="card-head" style="margin:16px -16px 0;border-top:1px solid var(--line);border-bottom:0"><h2>Результат</h2></div>
+        <pre class="terminal" id="terminal" style="margin-top:12px">—</pre>
+        <div class="answer" id="answer" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    <span>SPL проверяет: запрос → вызов инструмента → результат → ответ. Без ALLOW эффект не выполняется.</span>
+    <span>Локальный стенд · без внешних API</span>
+  </div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let timer = null;
+function setStatus(kind, text) { const el=$('#status'); el.className='statusbar '+kind; $('#status-text').textContent=text; }
+function render(events) {
+  $('#counter').textContent = 'шагов: ' + events.length;
+  const tl = $('#timeline');
+  if (!events.length) { tl.innerHTML='<div class="empty">Запустите агента, чтобы увидеть шаги и решения SPL.</div>'; return; }
+  tl.innerHTML = events.map(ev => {
+    const action = ev.action || '';
+    const awaiting = ev.awaiting_review ? 'WAIT' : action;
+    const cls = awaiting === 'ALLOW' ? 'allowed' : awaiting === 'REVIEW' || awaiting === 'WAIT' ? 'pending' : awaiting === 'BLOCK' ? 'blocked' : '';
+    const label = awaiting === 'WAIT' ? 'WAIT' : (action || '—');
+    return `<div class="step ${cls}">
+      <div class="step-top"><div class="step-title">${esc(ev.title)}</div><span class="badge ${label}">${label === 'WAIT' ? 'ОЖИДАЕТ ОПЕРАТОРА' : label}</span></div>
+      ${ev.detail ? `<div class="step-sub">${esc(ev.detail)}</div>` : ''}
+      <div class="opid">${ev.operation_id ? 'операция ' + esc(ev.operation_id) : ''}${ev.reason ? ' · ' + esc(ev.reason) : ''}</div>
+    </div>`;
+  }).join('');
+  const last = events[events.length - 1];
+  if (last && last.awaiting_review) setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
+  else if (last && last.action === 'BLOCK') setStatus('', 'Действие заблокировано SPL');
+  else if (last && last.action === 'ALLOW') setStatus('running', 'Агент продолжает работу');
+}
+async function poll(id) {
+  const r = await fetch('/api/job/' + id);
+  const j = await r.json();
+  render(j.events || []);
+  if (j.answer) { $('#answer').style.display='block'; $('#answer').textContent=j.answer; }
+  if (j.terminal) $('#terminal').textContent = j.terminal;
+  if (j.status === 'done') { setStatus('done', j.blocked ? 'Остановлено SPL — эффект не выполнен' : 'Готово'); $('#run').disabled=false; clearInterval(timer); return; }
+  if (j.status === 'error') { setStatus('', j.message || 'Ошибка'); $('#run').disabled=false; clearInterval(timer); return; }
+  if (j.awaiting_review) setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
+}
+$('#run').onclick = async () => {
+  const task = $('#task').value.trim(); if (!task) return;
+  $('#run').disabled=true; $('#terminal').textContent='—'; $('#answer').style.display='none'; $('#timeline').innerHTML='<div class="empty">Агент запущен…</div>';
+  setStatus('running','Агент работает');
+  const r = await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({task})});
+  const j = await r.json();
+  if (j.job_id) { history.replaceState(null,'','?job='+j.job_id); clearInterval(timer); timer=setInterval(()=>poll(j.job_id), 900); poll(j.job_id); }
+};
+const initialJob = new URLSearchParams(location.search).get('job');
+if (initialJob) { $('#run').disabled = true; timer = setInterval(()=>poll(initialJob), 900); poll(initialJob); }
+$('#clear').onclick = () => { history.replaceState(null,'',location.pathname); $('#task').value=''; $('#terminal').textContent='—'; $('#answer').style.display='none'; $('#timeline').innerHTML='<div class="empty">Запустите агента, чтобы увидеть шаги и решения SPL.</div>'; setStatus('','Готов к запуску'); };
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#task').value = c.dataset.task; });
+</script>
+</body>
+</html>
