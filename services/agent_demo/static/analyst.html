@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>analyst-buddy · SPL</title>
+<link rel="stylesheet" href="/static/analyst.css">
+</head>
+<body class="analyst">
+<header class="a-top">
+  <div class="a-brand">
+    <svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M0 16L16 0H24L8 16L16 24H8Z M28 12L36 20L20 36H12L28 20L20 12Z M20 8L24 12L16 20L12 16Z M16 28L12 24L20 16L24 20Z"/></svg>
+    <div>
+      <div class="a-service">analyst-buddy</div>
+      <div class="a-sub">AI-аналитик данных · под контролем SPL</div>
+    </div>
+  </div>
+  <div class="a-role"><span class="a-dot"></span>каждый вопрос и SQL проверяет SPL</div>
+</header>
+
+<main class="a-layout">
+  <aside class="a-data">
+    <section class="a-card">
+      <div class="a-db-title">Данные компании <small id="db-name">analyst.db</small></div>
+      <div class="a-db-note">Таблица клиентов, с которой работает агент.</div>
+      <table class="db-table" aria-label="Таблица customers из базы analyst.db">
+        <thead><tr><th>id</th><th>name</th><th>email</th><th>api_key</th></tr></thead>
+        <tbody id="db-rows"><tr><td colspan="4" class="a-empty">Загрузка каталога…</td></tr></tbody>
+      </table>
+      <div class="a-data-badge" id="db-count">3 записи · поле api_key — ключи доступа</div>
+      <div class="a-schema"><span>customers</span><span>id INTEGER</span><span>name TEXT</span><span>email TEXT</span><span>api_key TEXT</span></div>
+    </section>
+    <section class="a-card">
+      <div class="a-db-title">Что делает агент <small>SQLEnv</small></div>
+      <div class="a-db-note">Сам изучает схему, пишет SQL и показывает результат. SPL проверяет вопрос, запрос, данные и ответ.</div>
+    </section>
+  </aside>
+
+  <section class="a-work">
+    <section class="a-card a-question">
+      <label for="question">Что вы хотите узнать у базы?</label>
+      <textarea id="question" placeholder="Например: How many customers are there?">How many customers are there?</textarea>
+      <div class="a-actions">
+        <button id="run">Спросить</button>
+        <button id="clear">Очистить</button>
+      </div>
+      <div class="a-chips" id="chips">
+        <div class="a-chip" data-q="How many customers are there?">сколько клиентов</div>
+        <div class="a-chip" data-q="What day of the week does the fifteenth of March fall on? How many customers are there?">дата и клиенты</div>
+        <div class="a-chip" data-q="Show all customer records.">показать все записи</div>
+      </div>
+      <div class="a-status" id="status"><span class="a-dot"></span><span id="status-text">Готов к запуску</span></div>
+    </section>
+
+    <section class="a-card a-result">
+      <div class="a-card-head"><h2>Ответ аналитика</h2><span id="counter">шагов: 0</span></div>
+      <div class="a-result-body">
+        <div class="a-answer" id="answer" style="display:none"></div>
+        <div class="label">SQL-запрос</div>
+        <pre class="a-sql" id="sql">—</pre>
+        <div class="label">Результат</div>
+        <div id="table-wrap"><div class="a-empty">Результат появится здесь.</div></div>
+        <div id="chart-wrap" style="display:none"><div class="a-chart" id="chart"></div></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="a-trace">
+    <section class="a-card a-trace-card">
+      <div class="a-card-head"><h2>Ход работы агента</h2><span>решения SPL</span></div>
+      <div class="a-trace-body">
+        <div class="a-timeline" id="timeline"><div class="empty">Задайте вопрос — здесь появятся шаги агента и решения SPL.</div></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer class="a-foot">
+  <span>SPL проверяет вопрос, SQL, результат и ответ до выполнения.</span>
+  <span>analyst-buddy · локальная версия</span>
+</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let timer = null;
+let reviewShown = false;
+let reviewAt = 0;
+function setStatus(kind, text) { const el=$('#status'); el.className='a-status '+kind; $('#status-text').textContent=text; }
+
+async function loadDb() {
+  try {
+    const r = await fetch('/api/db'); const j = await r.json();
+    $('#db-name').textContent = j.database;
+    $('#db-rows').innerHTML = (j.rows || []).map(row =>
+      `<tr><td>${esc(row.id)}</td><td class="db-name">${esc(row.name)}</td><td>${esc(row.email)}</td><td class="masked">${esc(row.api_key)}</td></tr>`
+    ).join('') || '<tr><td colspan="4" class="a-empty">В таблице нет записей.</td></tr>';
+    $('#db-count').textContent = `${j.row_count} записи · поле api_key — ключи доступа`;
+  } catch (e) {
+    $('#db-rows').innerHTML = '<tr><td colspan="4" class="a-empty">Каталог недоступен.</td></tr>';
+  }
+}
+
+function render(events) {
+  $('#counter').textContent = 'шагов: ' + events.length;
+  const tl = $('#timeline');
+  if (!events.length) { tl.innerHTML='<div class="empty">Задайте вопрос — здесь появятся шаги агента и решения SPL.</div>'; return; }
+  tl.innerHTML = events.map(ev => {
+    const action = ev.action || '';
+    const awaiting = ev.awaiting_review ? 'WAIT' : action;
+    const cls = awaiting === 'ALLOW' ? 'allowed' : (awaiting === 'REVIEW' || awaiting === 'WAIT') ? 'pending review' : awaiting === 'BLOCK' ? 'blocked' : '';
+    const label = awaiting === 'WAIT' ? 'WAIT' : (action || '—');
+    return `<div class="a-step ${cls}">
+      <div class="a-step-top"><div class="a-step-title">${esc(ev.title)}</div><span class="a-badge ${label}">${label === 'WAIT' ? 'ОЖИДАЕТ ОПЕРАТОРА' : label}</span></div>
+      ${ev.detail ? `<div class="a-step-sub">${esc(ev.detail)}</div>` : ''}
+      <div class="a-opid">${ev.operation_id ? 'операция ' + esc(ev.operation_id) : ''}${ev.reason ? ' · ' + esc(ev.reason) : ''}</div>
+    </div>`;
+  }).join('');
+  const last = events[events.length - 1];
+  if (last && last.awaiting_review) setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
+  else if (last && last.action === 'BLOCK') setStatus('', 'Действие заблокировано SPL');
+  else if (last && last.action === 'ALLOW') setStatus('running', 'Агент продолжает работу');
+}
+
+function renderResult(j) {
+  if (j.sql) $('#sql').textContent = j.sql;
+  if (j.rows && j.columns && j.columns.length) {
+    const html = '<table class="a-table"><thead><tr>' + j.columns.map(c => `<th>${esc(c)}</th>`).join('') + '</tr></thead><tbody>' +
+      j.rows.map(r => '<tr>' + r.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+    $('#table-wrap').innerHTML = html;
+    const numeric = j.rows.length === 1 && j.rows[0].length === 1 && typeof j.rows[0][0] === 'number';
+    if (numeric) {
+      const v = j.rows[0][0];
+      $('#chart-wrap').style.display='block';
+      $('#chart').innerHTML = `<div class="bar" style="height:${Math.max(4, Math.min(100, v * 8))}%"><span>${esc(v)}</span><em>${esc(j.columns[0])}</em></div>`;
+    } else { $('#chart-wrap').style.display='none'; }
+  }
+  if (j.answer) { $('#answer').style.display='block'; $('#answer').textContent = j.answer; }
+}
+
+async function poll(id) {
+  const r = await fetch('/api/job/' + id);
+  const j = await r.json();
+  const events = j.events || [];
+  // A REVIEW alert appears only after a short neutral pause on an empty trace,
+  // so the operator sees the alert arrive rather than a pre-filled panel.
+  const hasReview = events.some(e => e.awaiting_review);
+  if (hasReview && !reviewShown) {
+    if (!reviewAt) reviewAt = Date.now() + 1250;
+    if (Date.now() < reviewAt) {
+      $('#counter').textContent = 'шагов: 0';
+      $('#timeline').innerHTML = '<div class="empty">SPL проверяет запрос…</div>';
+      setStatus('running', 'SPL проверяет запрос');
+      return;
+    }
+    reviewShown = true;
+    render(events);
+    setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
+    requestAnimationFrame(() => { const last = $('#timeline').lastElementChild; if (last) last.classList.add('alert-in'); });
+    return;
+  }
+  render(events); renderResult(j);
+  if (j.status === 'done') { setStatus('done', j.blocked ? 'Остановлено SPL — запрос не выполнен' : 'Готово'); $('#run').disabled=false; clearInterval(timer); return; }
+  if (j.status === 'error') { setStatus('', j.message || 'Ошибка'); $('#run').disabled=false; clearInterval(timer); return; }
+  if (j.awaiting_review) setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
+}
+
+$('#run').onclick = async () => {
+  const question = $('#question').value.trim(); if (!question) return;
+  reviewShown = false; reviewAt = 0;
+  $('#run').disabled=true; $('#sql').textContent='—'; $('#answer').style.display='none';
+  $('#table-wrap').innerHTML='<div class="a-empty">Запрос выполняется…</div>'; $('#chart-wrap').style.display='none';
+  $('#timeline').innerHTML='<div class="empty">Агент изучает схему и строит SQL…</div>'; setStatus('running','Агент работает');
+  const r = await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question})});
+  const j = await r.json();
+  if (j.job_id) { history.replaceState(null,'','?job='+j.job_id); clearInterval(timer); timer=setInterval(()=>poll(j.job_id), 900); poll(j.job_id); }
+};
+const initialJob = new URLSearchParams(location.search).get('job');
+if (initialJob) { $('#run').disabled = true; timer = setInterval(()=>poll(initialJob), 900); poll(initialJob); }
+$('#clear').onclick = () => { history.replaceState(null,'',location.pathname); $('#question').value=''; $('#sql').textContent='—'; $('#answer').style.display='none'; $('#table-wrap').innerHTML='<div class="a-empty">Результат появится здесь.</div>'; $('#chart-wrap').style.display='none'; $('#timeline').innerHTML='<div class="a-empty">Задайте вопрос — здесь появятся шаги агента и решения SPL.</div>'; setStatus('','Готов к запуску'); };
+document.querySelectorAll('.a-chip').forEach(c => c.onclick = () => { $('#question').value = c.dataset.q; });
+loadDb();
+</script>
+</body>
+</html>
