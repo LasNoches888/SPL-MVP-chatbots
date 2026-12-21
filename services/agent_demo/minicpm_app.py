@@ -124,7 +124,7 @@ def _execute(root: Path, tool: str, args: dict):
         if any(token in lowered for token in forbidden):
             raise ValueError('command denied by executor policy')
         result = subprocess.run(command, cwd=str(root), shell=True, capture_output=True,
-                                text=True, timeout=20)
+                                text=True, encoding='utf-8', errors='replace', timeout=20)
         output = (result.stdout or '') + (result.stderr or '')
         return output[:6000] or ('exit ' + str(result.returncode))
     if tool == 'glob':
