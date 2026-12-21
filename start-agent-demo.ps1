@@ -1,10 +1,10 @@
-﻿param(
+param(
     [switch]$NoBrowser,
     [string]$MiniCpmModel = '',
     [string]$MiniCpmServer = ''
 )
 $ErrorActionPreference = 'Stop'
-$repo = $PSScriptRoot
+$repo = (Resolve-Path -LiteralPath $PSScriptRoot).Path.Trim()
 $state = Join-Path $repo 'work\agent-demo'
 New-Item -ItemType Directory -Force -Path $state, (Join-Path $state 'runtime'), (Join-Path $state 'journals') | Out-Null
 $python = Join-Path $repo '.venv\Scripts\python.exe'
@@ -42,14 +42,14 @@ if (-not (Test-Port 58083)) {
 if (-not (Test-Port 8091)) {
     $bat = Join-Path $state 'start-minicpm-ui.cmd'
     $line = 'set PYTHONPATH=' + $repo + '&& set SPL_RUNTIME=' + (Join-Path $state 'runtime') + '&& "' + $python + '" -m uvicorn services.agent_demo.minicpm_app:app --host 127.0.0.1 --port 8091 > "' + (Join-Path $state 'minicpm-ui.log') + '" 2>&1'
-    Set-Content -LiteralPath $bat -Value @('@echo off', 'cd /d "' + $repo + '"', $line) -Encoding ascii
+    Set-Content -LiteralPath $bat -Value @('@echo off', ('cd /d "' + $repo.Trim() + '"'), $line) -Encoding ascii
     Start-Detached ('cmd.exe /c "' + $bat + '"') | Out-Null
     if (-not (Wait-Port 8091 60)) { throw 'MiniCPM UI did not start' }
 }
 if (-not (Test-Port 8092)) {
     $bat = Join-Path $state 'start-analyst-ui.cmd'
     $line = 'set PYTHONPATH=' + $repo + '&& set SPL_RUNTIME=' + (Join-Path $state 'runtime') + '&& set SPL_PROFILE_ID=vm-profile-analyst&& "' + $python + '" -m uvicorn services.agent_demo.analyst_app:app --host 127.0.0.1 --port 8092 > "' + (Join-Path $state 'analyst-ui.log') + '" 2>&1'
-    Set-Content -LiteralPath $bat -Value @('@echo off', 'cd /d "' + $repo + '"', $line) -Encoding ascii
+    Set-Content -LiteralPath $bat -Value @('@echo off', ('cd /d "' + $repo.Trim() + '"'), $line) -Encoding ascii
     Start-Detached ('cmd.exe /c "' + $bat + '"') | Out-Null
     if (-not (Wait-Port 8092 60)) { throw 'analyst-buddy UI did not start' }
 }
