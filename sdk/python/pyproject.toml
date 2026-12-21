@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spl-client"
+version = "0.1.1"
+description = "SPL MVP client enforcement and durable delivery"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["spl_client*"]
