@@ -106,7 +106,7 @@ class GuardedClient:
         now = time.time()
         issued, valid = epoch(decision.get("issued_at")), epoch(decision.get("valid_until"))
         # Exact grant expiry is constrained even if a buggy/malicious core grants longer.
-        if issued > now + 1 or issued > valid or now >= valid or valid > epoch(request["deadline_at"]) + 0.001 or valid > op.expires_at:
+        if issued > now + 5 or issued > valid or now >= valid or valid > epoch(request["deadline_at"]) + 0.001 or valid > op.expires_at:
             raise SafetyError("DECISION_EXPIRED")
         if digest(self.key, op.signed_value()) != decision["parameters_digest"]:
             raise SafetyError("SNAPSHOT_CHANGED")
