@@ -155,7 +155,7 @@ start-demo.cmd
 
 ### Генератор событий для демонстрации
 
-Скрипт `scripts/demo_alerts.py` периодически отправляет запросы через агентские API, чтобы в SPL Control Desk появлялись новые события, BLOCK-алерты и проверки REVIEW. Все запросы проходят реальную политику SPL.
+Скрипт `scripts/demo_alerts.py` генерирует новые события SPL напрямую через Python SDK, без запуска демо-агентов. Запросы подписываются и проходят реальный профиль, D1/Qwen, политику, аудит и очередь REVIEW.
 
 ```powershell
 .venv\Scripts\python.exe scripts\demo_alerts.py
@@ -163,7 +163,7 @@ start-demo.cmd
 .venv\Scripts\python.exe scripts\demo_alerts.py --no-review
 ```
 
-Сценарии чередуются: ALLOW от analyst-buddy, BLOCK от MiniCPM, REVIEW от analyst-buddy, ALLOW от MiniCPM и BLOCK от analyst-buddy. Пока предыдущая проверка REVIEW ожидает оператора, новая не создаётся, чтобы не переполнять очередь.
+Сценарии чередуются: ALLOW, BLOCK и REVIEW. Пока проверка REVIEW ожидает оператора, новая не создаётся.
 
 ## Структура
 
