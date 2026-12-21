@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Vm = 'zabuser@192.168.111.131',
     [string]$VmConfig = 'C:\VirtualMachines\MVP\MVP.vmx',
     [string]$Vmrun = 'C:\VmwareWorkstation\vmrun.exe',
@@ -83,6 +83,12 @@ Write-Host 'VM: SSH OK' -ForegroundColor Green
 $qwen = $false
 try { & $curl -fsS --max-time 3 'http://127.0.0.1:58082/health' 2>&1 | Out-Null; $qwen = ($LASTEXITCODE -eq 0) } catch {}
 if (-not $qwen) {
+    # A stale reverse tunnel can keep 58082 bound on the VM; a new forward then fails
+    # and start-host-qwen kills the freshly started model server. Drop only that tunnel.
+    Get-CimInstance Win32_Process -Filter "name='ssh.exe'" |
+        Where-Object { $_.CommandLine -match '-R\s+127\.0\.0\.1:58082' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 500
     Write-Host 'Qwen не отвечает, запускаю llama-server...' -ForegroundColor Yellow
     $hostScript = Join-Path $repo 'deploy\vm\start-host-qwen.ps1'
     $llama = Join-Path $repo '..\qwen-smoke\llama-server.exe'
