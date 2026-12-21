@@ -153,6 +153,18 @@ start-demo.cmd
 
 Подробности развёртывания и параметры моделей — в [deploy/vm/README.md](deploy/vm/README.md) и [docs/role-a/OFFLINE.md](docs/role-a/OFFLINE.md). Веса моделей не хранятся в git и подключаются из локального каталога стенда.
 
+### Генератор событий для демонстрации
+
+Скрипт `scripts/demo_alerts.py` периодически отправляет запросы через агентские API, чтобы в SPL Control Desk появлялись новые события, BLOCK-алерты и проверки REVIEW. Все запросы проходят реальную политику SPL.
+
+```powershell
+.venv\Scripts\python.exe scripts\demo_alerts.py
+.venv\Scripts\python.exe scripts\demo_alerts.py --once
+.venv\Scripts\python.exe scripts\demo_alerts.py --no-review
+```
+
+Сценарии чередуются: ALLOW от analyst-buddy, BLOCK от MiniCPM, REVIEW от analyst-buddy, ALLOW от MiniCPM и BLOCK от analyst-buddy. Пока предыдущая проверка REVIEW ожидает оператора, новая не создаётся, чтобы не переполнять очередь.
+
 ## Структура
 
 ```text
