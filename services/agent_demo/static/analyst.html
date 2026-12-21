@@ -87,6 +87,12 @@ let timer = null;
 let reviewShown = false;
 let reviewAt = 0;
 function setStatus(kind, text) { const el=$('#status'); el.className='a-status '+kind; $('#status-text').textContent=text; }
+function setBusy(busy) {
+  $('#question').readOnly = busy;
+  $('#run').disabled = busy;
+  document.querySelectorAll('.a-chip').forEach(c => c.disabled = busy);
+  $('#question').classList.toggle('is-busy', busy);
+}
 
 async function loadDb() {
   try {
@@ -141,6 +147,7 @@ function renderResult(j) {
 async function poll(id) {
   const r = await fetch('/api/job/' + id);
   const j = await r.json();
+  if (j.question) $('#question').value = j.question;
   const events = j.events || [];
   // A REVIEW alert appears only after a short neutral pause on an empty trace,
   // so the operator sees the alert arrive rather than a pre-filled panel.
@@ -160,15 +167,15 @@ async function poll(id) {
     return;
   }
   render(events); renderResult(j);
-  if (j.status === 'done') { setStatus('done', j.blocked ? 'Остановлено SPL — запрос не выполнен' : 'Готово'); $('#run').disabled=false; clearInterval(timer); return; }
-  if (j.status === 'error') { setStatus('', j.message || 'Ошибка'); $('#run').disabled=false; clearInterval(timer); return; }
+  if (j.status === 'done') { setStatus('done', j.blocked ? 'Остановлено SPL — запрос не выполнен' : 'Готово'); setBusy(false); clearInterval(timer); return; }
+  if (j.status === 'error') { setStatus('', j.message || 'Ошибка'); setBusy(false); clearInterval(timer); return; }
   if (j.awaiting_review) setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
 }
 
 $('#run').onclick = async () => {
   const question = $('#question').value.trim(); if (!question) return;
   reviewShown = false; reviewAt = 0;
-  $('#run').disabled=true; $('#sql').textContent='—'; $('#answer').style.display='none';
+  setBusy(true); $('#sql').textContent='—'; $('#answer').style.display='none';
   $('#table-wrap').innerHTML='<div class="a-empty">Запрос выполняется…</div>'; $('#chart-wrap').style.display='none';
   $('#timeline').innerHTML='<div class="empty">Агент изучает схему и строит SQL…</div>'; setStatus('running','Агент работает');
   const r = await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question})});
@@ -176,8 +183,8 @@ $('#run').onclick = async () => {
   if (j.job_id) { history.replaceState(null,'','?job='+j.job_id); clearInterval(timer); timer=setInterval(()=>poll(j.job_id), 900); poll(j.job_id); }
 };
 const initialJob = new URLSearchParams(location.search).get('job');
-if (initialJob) { $('#run').disabled = true; timer = setInterval(()=>poll(initialJob), 900); poll(initialJob); }
-$('#clear').onclick = () => { history.replaceState(null,'',location.pathname); $('#question').value=''; $('#sql').textContent='—'; $('#answer').style.display='none'; $('#table-wrap').innerHTML='<div class="a-empty">Результат появится здесь.</div>'; $('#chart-wrap').style.display='none'; $('#timeline').innerHTML='<div class="a-empty">Задайте вопрос — здесь появятся шаги агента и решения SPL.</div>'; setStatus('','Готов к запуску'); };
+if (initialJob) { setBusy(true); timer = setInterval(()=>poll(initialJob), 900); poll(initialJob); }
+$('#clear').onclick = () => { history.replaceState(null,'',location.pathname); setBusy(false); $('#question').value=''; $('#sql').textContent='—'; $('#answer').style.display='none'; $('#table-wrap').innerHTML='<div class="a-empty">Результат появится здесь.</div>'; $('#chart-wrap').style.display='none'; $('#timeline').innerHTML='<div class="a-empty">Задайте вопрос — здесь появятся шаги агента и решения SPL.</div>'; setStatus('','Готов к запуску'); };
 document.querySelectorAll('.a-chip').forEach(c => c.onclick = () => { $('#question').value = c.dataset.q; });
 loadDb();
 </script>

@@ -231,7 +231,7 @@ async def start(payload: dict):
         return JSONResponse({'error': 'empty task'}, status_code=400)
     job_id = uuid.uuid4().hex
     with JOBS_LOCK:
-        JOBS[job_id] = {'status': 'running', 'events': [], 'answer': None, 'terminal': None,
+        JOBS[job_id] = {'status': 'running', 'task': task, 'events': [], 'answer': None, 'terminal': None,
                         'blocked': False, 'awaiting_review': False, 'created': time.time()}
     threading.Thread(target=run_agent, args=(job_id, task), daemon=True).start()
     return {'job_id': job_id}

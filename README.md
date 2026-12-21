@@ -186,7 +186,7 @@ docs/             архитектура, ADR, отчёты, материалы 
 - [Эксплуатация стенда](docs/role-c/OPERATIONS.md)
 - [Лист приёмки](docs/reports/mvp/sign-off-2026-12-11.md)
 - [Материалы для защиты: описание, речь, 8 слайдов](docs/reports/mvp/SPL_MVP_demo_summary_speech_slides_2026-12-21.docx)
-- [Видео демо](docs/media/SPL_mvp_demo_v7.mp4)
+- [Видео демо — 4:00](docs/media/SPL_mvp_demo_4min_2026-12-21.mp4)
 
 ---
 

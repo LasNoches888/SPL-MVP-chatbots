@@ -151,9 +151,13 @@ def install_web(app, service, action_limit):
             raise Fault(404, 'NOT_FOUND')
         if detail:
             review = detail['review']
+            try:
+                active_scope = public(current(store, connection, settings, review['scope']['profile_id']))
+            except Fault:
+                active_scope = None
             detail['can_command'] = (user['role'] == 'OPERATOR' and review['state'] == 'PENDING'
                                      and detail['remaining'] > 0 and detail['initial'] is not None
-                                     and review['scope'] == public(current(store, connection, settings)))
+                                     and review['scope'] == active_scope)
         queue = [{'key': row.key, 'state': row.state, 'reason': row.reason, 'expires_at': row.body['expires_at'],
                   'operation_type': row.body['binding']['operation_type']} for row in rows]
         return render('reviews', user, status=status, lang=lang, rows=queue, more=more, number=number, detail=detail,

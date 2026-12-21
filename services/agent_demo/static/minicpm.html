@@ -61,6 +61,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let timer = null;
 function setStatus(kind, text) { const el=$('#status'); el.className='statusbar '+kind; $('#status-text').textContent=text; }
+function setBusy(busy) { $('#task').readOnly = busy; $('#run').disabled = busy; document.querySelectorAll('.chip').forEach(c => c.disabled = busy); }
 function render(events) {
   $('#counter').textContent = 'шагов: ' + events.length;
   const tl = $('#timeline');
@@ -84,24 +85,25 @@ function render(events) {
 async function poll(id) {
   const r = await fetch('/api/job/' + id);
   const j = await r.json();
+  if (j.task) $('#task').value = j.task;
   render(j.events || []);
   if (j.answer) { $('#answer').style.display='block'; $('#answer').textContent=j.answer; }
   if (j.terminal) $('#terminal').textContent = j.terminal;
-  if (j.status === 'done') { setStatus('done', j.blocked ? 'Остановлено SPL — эффект не выполнен' : 'Готово'); $('#run').disabled=false; clearInterval(timer); return; }
-  if (j.status === 'error') { setStatus('', j.message || 'Ошибка'); $('#run').disabled=false; clearInterval(timer); return; }
+  if (j.status === 'done') { setStatus('done', j.blocked ? 'Остановлено SPL — эффект не выполнен' : 'Готово'); setBusy(false); clearInterval(timer); return; }
+  if (j.status === 'error') { setStatus('', j.message || 'Ошибка'); setBusy(false); clearInterval(timer); return; }
   if (j.awaiting_review) setStatus('review', 'Ожидает решения оператора в SPL Control Desk');
 }
 $('#run').onclick = async () => {
   const task = $('#task').value.trim(); if (!task) return;
-  $('#run').disabled=true; $('#terminal').textContent='—'; $('#answer').style.display='none'; $('#timeline').innerHTML='<div class="empty">Агент запущен…</div>';
+  setBusy(true); $('#terminal').textContent='—'; $('#answer').style.display='none'; $('#timeline').innerHTML='<div class="empty">Агент запущен…</div>';
   setStatus('running','Агент работает');
   const r = await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({task})});
   const j = await r.json();
   if (j.job_id) { history.replaceState(null,'','?job='+j.job_id); clearInterval(timer); timer=setInterval(()=>poll(j.job_id), 900); poll(j.job_id); }
 };
 const initialJob = new URLSearchParams(location.search).get('job');
-if (initialJob) { $('#run').disabled = true; timer = setInterval(()=>poll(initialJob), 900); poll(initialJob); }
-$('#clear').onclick = () => { history.replaceState(null,'',location.pathname); $('#task').value=''; $('#terminal').textContent='—'; $('#answer').style.display='none'; $('#timeline').innerHTML='<div class="empty">Запустите агента, чтобы увидеть шаги и решения SPL.</div>'; setStatus('','Готов к запуску'); };
+if (initialJob) { setBusy(true); timer = setInterval(()=>poll(initialJob), 900); poll(initialJob); }
+$('#clear').onclick = () => { history.replaceState(null,'',location.pathname); setBusy(false); $('#task').value=''; $('#terminal').textContent='—'; $('#answer').style.display='none'; $('#timeline').innerHTML='<div class="empty">Запустите агента, чтобы увидеть шаги и решения SPL.</div>'; setStatus('','Готов к запуску'); };
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#task').value = c.dataset.task; });
 </script>
 </body>

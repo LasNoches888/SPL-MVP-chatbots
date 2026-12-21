@@ -49,6 +49,8 @@ class SplSession:
             tools=tools,
             recipient='test-recipient',
             secret_values=(SECRET_MARKER,),
+            # Leave margin for clock skew between the Windows host and the VM.
+            attempt_seconds=14,
         )
         journal_dir = REPO / 'work' / 'agent-demo' / 'journals'
         journal_dir.mkdir(parents=True, exist_ok=True)
