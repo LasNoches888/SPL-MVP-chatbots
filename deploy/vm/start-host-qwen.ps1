@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$LlamaServer,
     [Parameter(Mandatory)][string]$Model,
     [Parameter(Mandatory)][string]$Adapter,
@@ -72,6 +72,21 @@ try {
         }
     }
 
+    # If a reverse tunnel from an earlier run already forwards VM:58082 to this host,
+    # reuse it. Starting a second tunnel would fail on the occupied VM port and the
+    # catch block would kill the freshly started model server.
+    $existing = $false
+    try {
+        & $ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 $Vm `
+            'curl -fsS --max-time 3 http://127.0.0.1:58082/health' 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { $existing = $true }
+    } catch {}
+    if ($existing) {
+        $status = [ordered]@{server_pid = $server.Id; tunnel_pid = $null; port = 58082; reused_tunnel = $true}
+        $status | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $state 'processes.json') -Encoding ascii
+        $status | ConvertTo-Json -Compress
+        return
+    }
     $tunnel = Start-Process -FilePath $ssh -ArgumentList @(
         '-nNT', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
         '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=20', '-o', 'ServerAliveCountMax=3',
