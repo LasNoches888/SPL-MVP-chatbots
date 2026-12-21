@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$NoBrowser,
     [string]$MiniCpmModel = '',
     [string]$MiniCpmServer = ''

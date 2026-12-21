@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Vm = 'zabuser@192.168.111.131',
     [string]$VmConfig = 'C:\VirtualMachines\MVP\MVP.vmx',
     [string]$Vmrun = 'C:\VmwareWorkstation\vmrun.exe',
