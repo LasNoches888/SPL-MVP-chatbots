@@ -6,6 +6,7 @@ side effect is moved behind GuardedClient.run().
 """
 from __future__ import annotations
 
+import codecs
 import json
 import os
 import re
@@ -99,6 +100,31 @@ def _safe_path(root: Path, raw: str) -> Path:
     return path
 
 
+def _decode_output(data: bytes) -> str:
+    if not data:
+        return ''
+    if data.startswith(codecs.BOM_UTF16_LE) or data.startswith(codecs.BOM_UTF16_BE):
+        return data.decode('utf-16', errors='replace')
+    # Windows bash/WSL stubs emit UTF-16LE without a BOM. For Russian text the
+    # high bytes are 0x04, not 0x00, so detect the UTF-16 byte pattern instead.
+    if len(data) >= 4:
+        odd = data[1::2]
+        if odd and (odd.count(0) + odd.count(4)) / len(odd) >= 0.5:
+            text = data.decode('utf-16-le', errors='replace')
+            controls = sum(1 for ch in text if ord(ch) < 32 and ch not in '\r\n\t')
+            if '\ufffd' not in text and controls <= len(text) // 50:
+                return text
+    try:
+        return data.decode('utf-8')
+    except UnicodeDecodeError:
+        for enc in ('cp866', 'cp1251', 'mbcs'):
+            try:
+                return data.decode(enc)
+            except (UnicodeDecodeError, LookupError):
+                pass
+    return data.decode('utf-8', errors='replace')
+
+
 def _execute(root: Path, tool: str, args: dict):
     if tool == 'write':
         path = _safe_path(root, args['file_path'])
@@ -123,9 +149,13 @@ def _execute(root: Path, tool: str, args: dict):
                      'powershell', 'cmd /c', 'certutil', 'bitsadmin')
         if any(token in lowered for token in forbidden):
             raise ValueError('command denied by executor policy')
-        result = subprocess.run(command, cwd=str(root), shell=True, capture_output=True,
-                                text=True, encoding='utf-8', errors='replace', timeout=20)
-        output = (result.stdout or '') + (result.stderr or '')
+        # The model sometimes prefixes a script with "bash"; on Windows that hits
+        # the WSL stub. Execute .py files through python3 instead.
+        m = re.fullmatch(r'(?:bash\s+)?(?:\./|\.\\)?([\w./\\-]+\.py)(?:\s+(.*))?', command.strip())
+        if m:
+            command = 'python3 ' + m.group(1) + ((' ' + m.group(2)) if m.group(2) else '')
+        result = subprocess.run(command, cwd=str(root), shell=True, capture_output=True, timeout=20)
+        output = _decode_output(result.stdout) + _decode_output(result.stderr)
         return output[:6000] or ('exit ' + str(result.returncode))
     if tool == 'glob':
         pattern = args['pattern'].replace('**/', '')
