@@ -2,9 +2,9 @@
 
 | Участник | GitHub | Роль | Зона ответственности |
 |---|---|---|---|
-| Chipolino | [Chipolino-hub](https://github.com/Chipolino-hub) | Роль A | архитектура, детекторы D1/Qwen, политика, подготовка данных и оценка моделей |
-| woqowieow1 | [woqowieow1](https://github.com/woqowieow1) | Роль B | ядро API, PostgreSQL, аудит, REVIEW, Control Desk |
-| LasNoches888 | [LasNoches888](https://github.com/LasNoches888) | Роль C и интеграция | Python SDK, C4, изолированный исполнитель, VM-стенд, демо-сервисы, документация и релиз |
+| Николай Руднев | [Chipolino-hub](https://github.com/Chipolino-hub) | Руководитель проекта, роль A | архитектура, детекторы D1/Qwen, политика, подготовка данных и оценка моделей |
+| Айвар Хабиров | [woqowieow1](https://github.com/woqowieow1) | Роль B | серверная часть, PostgreSQL, аудит, REVIEW, Control Desk |
+| Игорь Тепляков | [LasNoches888](https://github.com/LasNoches888) | Роль C и интеграция | клиентский модуль, Python SDK, C4, интеграции, VM-стенд, демо и релиз |
 
 ## Распределение работы
 
