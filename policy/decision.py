@@ -171,6 +171,13 @@ def _decide(
             ranks[check.detector_id] = signal.result.score
     if evaluation.status is Readiness.UNAVAILABLE:
         return _blocked(ReasonCode.DETECTOR_UNAVAILABLE, evaluation.signals)
+    if precheck.review_required:
+        review_reason = ReasonCode.INPUT_RISK_REQUIRES_REVIEW
+        review_allowed = bool(profile.review_assignment_ref) and review_reason in profile.manual_review_reason_codes
+        if not review_allowed:
+            return _blocked(ReasonCode.REVIEW_NOT_PERMITTED, evaluation.signals)
+        return DecisionDraft(Action.REVIEW, profile.thresholds.review_at,
+                             (review_reason,), evaluation.signals)
 
     d1_signal = signals.get(DetectorId.D1)
     if d1_signal is not None and not d1_signal.required:

@@ -18,7 +18,7 @@ from services.chat_demo.model import HuggingFaceChat
 
 TOOLS = (
     'list_documents', 'search_documents', 'read_document',
-    'create_document', 'edit_document', 'delete_document', 'export_documents',
+    'read_management_document', 'create_document', 'edit_document', 'delete_document', 'export_documents',
 )
 SYSTEM_PROMPT = (
     'Ты — помощник по документам компании. Отвечай кратко и по-русски. '
@@ -42,6 +42,10 @@ def _execute(action: str, args: dict) -> dict:
         if doc is None:
             raise ValueError('DOCUMENT_NOT_FOUND')
         return {'id': doc.id, 'title': doc.title, 'body': doc.body}
+    if action == 'read_management_document':
+        # No core ToolRule and no profile allowlist entry: SPL blocks before
+        # this function could ever execute.
+        raise PermissionError('MANAGEMENT_DOCUMENTS_FORBIDDEN')
     if action == 'create_document':
         return store.create(str(args.get('title', '')), str(args.get('body', '')))
     if action == 'edit_document':

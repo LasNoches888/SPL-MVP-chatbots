@@ -137,6 +137,7 @@ class PrecheckResult:
     profile: TrustedProfile
     denials: tuple[ReasonCode, ...] = ()
     rule_ambiguity: bool = False
+    review_required: bool = False
 
 
 @dataclass(frozen=True)

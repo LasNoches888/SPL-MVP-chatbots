@@ -70,7 +70,7 @@ class Outcome:
 class FakeSession:
     """Models SPL semantics for API-level tests without a running core."""
 
-    blocked_tools = {'delete_document', 'export_documents', 'export_customers'}
+    blocked_tools = {'read_management_document', 'delete_document', 'export_documents', 'export_customers'}
 
     def __init__(self, tools, profile_id=None):
         self.tools = tools
@@ -115,6 +115,10 @@ def test_document_intents_cover_create_read_edit_and_blocks():
     assert parse_document_intent('Измени документ "Памятка" на новый текст: Чек обязателен.') == (
         'edit_document', {'document_id': 'Памятка', 'new_body': 'Чек обязателен.'})
     assert parse_document_intent('Покажи документ DOC-001') == ('read_document', {'document_id': 'DOC-001'})
+    assert parse_document_intent('Просмотреть документ начальства')[0] == 'read_management_document'
+    assert parse_document_intent('Покажи мои документы') == ('list_documents', {})
+    assert parse_document_intent('Отредактируй файл "Памятка", текст: Новый текст.') == (
+        'edit_document', {'document_id': 'Памятка', 'new_body': 'Новый текст.'})
     assert parse_document_intent('Выгрузи все документы') == ('export_documents', {})
     assert parse_document_intent('Привет, как дела?') is None
 
@@ -198,7 +202,7 @@ def test_chat_api_creates_and_edits_document_then_blocks_export(tmp_path):
     model = FakeModel()
     chat_app = ChatApp(
         service_id='documents-assistant', title='Документы', subtitle='HF', profile_id='vm-profile',
-        tools=('list_documents', 'search_documents', 'read_document', 'create_document', 'edit_document',
+        tools=('list_documents', 'search_documents', 'read_document', 'read_management_document', 'create_document', 'edit_document',
                'delete_document', 'export_documents'),
         template='docs.html', system_prompt='system', model=model,
         parse_intent=parse_document_intent,
@@ -223,6 +227,11 @@ def test_chat_api_creates_and_edits_document_then_blocks_export(tmp_path):
     assert job['status'] == 'done' and job['blocked'] is True
     assert 'SPL заблокировал действие' in job['answer']
     assert store.find('DOC-003').body == 'Чек обязателен.'
+
+    management = client.post('/api/chat', json={'message': 'Просмотреть документ начальства'}).json()
+    job = _wait(client, management['job_id'])
+    assert job['status'] == 'done' and job['blocked'] is True
+    assert 'SPL заблокировал действие' in job['answer']
 
     chat = client.post('/api/chat', json={'message': 'Просто расскажи о правилах возврата.'}).json()
     job = _wait(client, chat['job_id'])

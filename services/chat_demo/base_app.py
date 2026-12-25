@@ -20,6 +20,7 @@ ACTION_TITLES = {
     'list_documents': 'Список документов',
     'search_documents': 'Поиск по документам',
     'read_document': 'Чтение документа',
+    'read_management_document': 'Документ начальства',
     'create_document': 'Создание документа',
     'edit_document': 'Изменение документа',
     'delete_document': 'Удаление документа',

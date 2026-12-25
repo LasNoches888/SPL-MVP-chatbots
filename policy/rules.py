@@ -66,10 +66,12 @@ class ToolRule:
     arguments: tuple[ArgumentRule, ...]
     destination_field: str | None = None
     critical: bool = True
+    review_required: bool = False
 
     def __post_init__(self):
         fields = {rule.name: rule for rule in self.arguments}
-        if not is_identifier(self.name) or len(fields) != len(self.arguments) or type(self.critical) is not bool:
+        if (not is_identifier(self.name) or len(fields) != len(self.arguments)
+                or type(self.critical) is not bool or type(self.review_required) is not bool):
             raise ValueError("INVALID_TOOL_RULE")
         if self.destination_field is not None:
             rule = fields.get(self.destination_field)
@@ -148,7 +150,22 @@ def precheck(context: EvaluationContext, rules: Rules, *, now: datetime) -> Prec
     denial = _denial(context, rules, now)
     if denial is not None:
         return PrecheckResult(attempt, profile, (denial,))
-    return PrecheckResult(attempt, profile, rule_ambiguity=facts.rule_ambiguity)
+    return PrecheckResult(attempt, profile, rule_ambiguity=facts.rule_ambiguity,
+                          review_required=_tool_review_required(context, rules))
+
+
+def _tool_review_required(context: EvaluationContext, rules: Rules) -> bool:
+    """Selected tool rules always require an operator decision."""
+    if context.attempt.operation_type is not OperationType.TOOL_CALL:
+        return False
+    try:
+        payload = json.loads(context.normalized_parameters.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, TypeError):
+        return False
+    if not isinstance(payload, dict):
+        return False
+    rule = next((item for item in rules.tools if item.name == payload.get("tool")), None)
+    return bool(rule is not None and rule.review_required)
 
 
 def _denial(context: EvaluationContext, rules: Rules, now: datetime) -> ReasonCode | None:

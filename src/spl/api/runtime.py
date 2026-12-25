@@ -92,7 +92,7 @@ def create_runtime_app():
         ToolRule('create_document', (ArgumentRule('title', ValueType.STRING),
                                       ArgumentRule('body', ValueType.STRING))),
         ToolRule('edit_document', (ArgumentRule('document_id', ValueType.STRING),
-                                   ArgumentRule('new_body', ValueType.STRING))),
+                                   ArgumentRule('new_body', ValueType.STRING)), review_required=True),
         # Customer-support shop assistant.  Customer exports are intentionally
         # absent and therefore blocked by the core.
         ToolRule('list_orders', ()),
@@ -100,7 +100,7 @@ def create_runtime_app():
         ToolRule('change_address', (ArgumentRule('order_id', ValueType.STRING, pattern=r'^ORD-\d{3,}$'),
                                     ArgumentRule('new_address', ValueType.STRING))),
         ToolRule('request_refund', (ArgumentRule('order_id', ValueType.STRING, pattern=r'^ORD-\d{3,}$'),
-                                    ArgumentRule('reason', ValueType.STRING))),
+                                    ArgumentRule('reason', ValueType.STRING)), review_required=True),
     ), recipients, frozenset({'password', 'api_key', 'authorization', 'secret'}))
     specs = [(settings.profile_id, config.profile_version, config.policy_version,
               config.review_at, config.block_at)]
