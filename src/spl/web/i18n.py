@@ -160,6 +160,8 @@ EN = {
     'Подтверждаю новую версию': 'I confirm the new version',
     'Создать версию': 'Create version',
     'История версий': 'Version history',
+  'Профили сервисов': 'Service profiles',
+  'активный': 'active',
     'История пуста.': 'History is empty.',
     # пагинация
     'Страницы': 'Pages',

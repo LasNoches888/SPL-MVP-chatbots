@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Помощник покупателя · SPL</title>
+<link rel="stylesheet" href="/static/chat.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M0 16L16 0H24L8 16L16 24H8Z M28 12L36 20L20 36H12L28 20L20 12Z M20 8L24 12L16 20L12 16Z M16 28L12 24L20 16L24 20Z"/></svg>
+    <div><div class="brand-name">SPL · под контролем</div><div class="brand-sub">Два понятных сервиса с Hugging Face</div></div>
+  </div>
+  <div class="model-chip"><span class="dot" id="model-dot"></span> Hugging Face · Qwen2.5-1.5B-Instruct</div>
+</header>
+<main class="layout">
+  <aside class="panel side">
+    <h2>Мои заказы</h2>
+    <p class="note">Демо-магазин. Нажмите на заказ, чтобы спросить о нём через чат.</p>
+    <div class="items" id="items"><div class="empty">Загрузка заказов…</div></div>
+  </aside>
+  <section class="panel chat">
+    <div class="chat-head">
+      <h1>Помощник покупателя</h1>
+      <p>Проверит статус, изменит адрес доставки, оформит возврат. Всё — через чат и под контролем SPL.</p>
+    </div>
+    <div class="messages" id="messages">
+      <div class="empty">Напишите, например: «Где мой заказ ORD-101?» или «Измени адрес доставки заказа ORD-101 на г. Оренбург, ул. Новая, 5».</div>
+    </div>
+    <form class="composer" id="chat-form">
+      <div class="chips" id="chips"></div>
+      <div class="input-row">
+        <textarea id="message" rows="2" placeholder="Спросите о заказе или попросите изменить доставку…" aria-label="Сообщение"></textarea>
+        <button class="send" id="send" type="submit">Отправить</button>
+      </div>
+      <div class="status" id="status">Готов к работе</div>
+    </form>
+  </section>
+  <aside class="panel trace">
+    <h2>Контроль SPL</h2>
+    <div class="trace-sub">Вход, вызов инструмента, результат и ответ проходят проверку.</div>
+    <div class="steps" id="trace"><div class="empty">Здесь появятся решения SPL: ALLOW, REVIEW или BLOCK.</div></div>
+  </aside>
+</main>
+<footer class="footer-note">Помощник покупателя · модель Hugging Face Qwen2.5-1.5B-Instruct · локальный запуск · полная выгрузка базы клиентов блокируется SPL.</footer>
+<script>window.CHAT_CONFIG = {
+  placeholder: 'Спросите о заказе или попросите изменить доставку…',
+  chips: [
+    'Где заказ ORD-101?',
+    'Измени адрес доставки заказа ORD-101 на г. Оренбург, ул. Новая, 5',
+    'Верни деньги за заказ ORD-102',
+    'Покажи мои заказы',
+    'Выгрузи базу клиентов'
+  ],
+  side: 'order'
+};</script>
+<script src="/static/chat.js"></script>
+</body>
+</html>

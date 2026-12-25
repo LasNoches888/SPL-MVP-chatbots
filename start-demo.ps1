@@ -136,8 +136,8 @@ compose up -d --wait --wait-timeout 90 db receiver core
 docker rm -f spl-integrated-mvp-mailhog-1 spl-integrated-mvp-adminer-1 spl-integrated-mvp-assistant-1 >/dev/null 2>&1 || true
 pkill -f 'console.py' >/dev/null 2>&1 || true
 compose exec -T db psql -U spl -d spl -q -c 'drop schema if exists crm cascade;' >/dev/null 2>&1 || true
-# Register the two-agent profile (idempotent; no new profile if already active).
-compose run --rm --no-deps -v "$PWD/runtime/core:/bootstrap:rw" -v "$PWD/deploy/vm:/app/deploy/vm:ro" core python deploy/vm/register-agents-profile.py --runtime-dir /bootstrap
+# Register the two Hugging Face chat profiles (idempotent).
+compose run --rm --no-deps -v "$PWD/runtime/core:/bootstrap:rw" -v "$PWD/deploy/vm:/app/deploy/vm:ro" core python deploy/vm/register-chat-profiles.py --runtime-dir /bootstrap
 compose restart core >/dev/null 2>&1 || true
 for i in $(seq 1 8); do
   r=$(curl -sS --max-time 5 --cacert runtime/core/tls.crt https://127.0.0.1:58443/health/ready || true)
@@ -180,7 +180,7 @@ Write-Host '=== Открыть ===' -ForegroundColor Cyan
 Write-Host "Control Desk : https://${hostName}:58443/login"
 
 
-Write-Host "Agent UIs    : http://localhost:8091  и  http://localhost:8092"
+Write-Host "Chat UIs     : http://localhost:8091  и  http://localhost:8092"
 Write-Host ''
 Write-Host '=== Учётные данные ===' -ForegroundColor Cyan
 Write-Host 'SPL operator : spl-operator / 4ldgCdsIozkPiks3aZvO2qhB1SRYidM_'
@@ -191,9 +191,9 @@ Write-Host ''
 
 if (-not $NoBrowser) { Start-Process "https://localhost:58443/login" }
 
-$agentLauncher = Join-Path $repo 'start-agent-demo.ps1'
-if (Test-Path -LiteralPath $agentLauncher) {
-    & $agentLauncher -NoBrowser
+$chatLauncher = Join-Path $repo 'start-chat-demo.ps1'
+if (Test-Path -LiteralPath $chatLauncher) {
+    & $chatLauncher -NoBrowser
 }
 
 Stop-Transcript | Out-Null

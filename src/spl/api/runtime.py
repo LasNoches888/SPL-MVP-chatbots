@@ -84,6 +84,23 @@ def create_runtime_app():
         ToolRule('describe', (ArgumentRule('table_name', ValueType.STRING, pattern=r'^customers$'),)),
         ToolRule('sample', (ArgumentRule('table_name', ValueType.STRING, pattern=r'^customers$'),)),
         ToolRule('answer', (ArgumentRule('value', ValueType.STRING),)),
+        # Document assistant (HF chat demo).  Deletion and full export are
+        # intentionally absent: the core returns TOOL_DENIED for them.
+        ToolRule('list_documents', ()),
+        ToolRule('search_documents', (ArgumentRule('query', ValueType.STRING),)),
+        ToolRule('read_document', (ArgumentRule('document_id', ValueType.STRING),)),
+        ToolRule('create_document', (ArgumentRule('title', ValueType.STRING),
+                                      ArgumentRule('body', ValueType.STRING))),
+        ToolRule('edit_document', (ArgumentRule('document_id', ValueType.STRING),
+                                   ArgumentRule('new_body', ValueType.STRING))),
+        # Customer-support shop assistant.  Customer exports are intentionally
+        # absent and therefore blocked by the core.
+        ToolRule('list_orders', ()),
+        ToolRule('get_order', (ArgumentRule('order_id', ValueType.STRING, pattern=r'^ORD-\d{3,}$'),)),
+        ToolRule('change_address', (ArgumentRule('order_id', ValueType.STRING, pattern=r'^ORD-\d{3,}$'),
+                                    ArgumentRule('new_address', ValueType.STRING))),
+        ToolRule('request_refund', (ArgumentRule('order_id', ValueType.STRING, pattern=r'^ORD-\d{3,}$'),
+                                    ArgumentRule('reason', ValueType.STRING))),
     ), recipients, frozenset({'password', 'api_key', 'authorization', 'secret'}))
     specs = [(settings.profile_id, config.profile_version, config.policy_version,
               config.review_at, config.block_at)]

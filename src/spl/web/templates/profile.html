@@ -40,9 +40,9 @@
   {% endif %}
   {% if profiles and profiles|length > 1 %}
   <section class="panel">
-    <h2>Профили сервисов</h2>
+    <h2>{{ tr('Профили сервисов') }}</h2>
     {% for p in profiles %}
-    <p class="revision"><code>{{ p.profile_id }}</code>{% if p.profile_id == profile.profile_id %} · активный{% endif %}<br>
+    <p class="revision"><code>{{ p.profile_id }}</code>{% if p.profile_id == profile.profile_id %} · {{ tr('активный') }}{% endif %}<br>
       {{ p.profile_version }}<br>{{ p.tools|join(', ') }}</p>
     {% endfor %}
   </section>
