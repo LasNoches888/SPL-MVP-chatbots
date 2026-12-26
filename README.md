@@ -18,6 +18,10 @@
 
 Оба сервиса используют один локальный `llama-server` с HF-моделью, отдельные профили SPL и обычный чат-интерфейс. Подробности, команды запуска и ограничения — в [docs/chatbots/README.md](docs/chatbots/README.md). Старые MiniCPM/analyst-сервисы остаются техническим наследием и новым лаунчером не запускаются.
 
+## Docker-запуск
+
+В корне репозитория лежат `Dockerfile`, `docker-compose.yml`, `.dockerignore` и `.env.example`. Они собирают единый образ SPL + два чат-бота и поднимают PostgreSQL, ядро, детектор Qwen, общую Hugging Face-модель и оба UI. Пошаговая инструкция: [DOCKER.md](DOCKER.md).
+
 ---
 
 ## Проблема

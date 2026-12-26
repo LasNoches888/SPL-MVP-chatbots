@@ -1,0 +1,186 @@
+name: spl-chatbots
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: spl-chatbots-app:local
+  network_mode: host
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+  user: "1000:1000"
+
+services:
+  db:
+    image: postgres@sha256:5660c2cbfea50c7a9127d17dc4e48543eedd3d7a41a595a2dfa572471e37e64c
+    env_file: ./runtime/db.env
+    ports: ['127.0.0.1:55473:5432']
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, spl]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  detector:
+    image: ${SPL_LLAMA_IMAGE:?Set SPL_LLAMA_IMAGE in .env}
+    network_mode: host
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    volumes:
+      - ./models:/models:ro
+      - ./runtime/core/qwen.key:/run/qwen.key:ro
+    command:
+      - -m
+      - /models/base.gguf
+      - --lora
+      - /models/adapter.gguf
+      - --host
+      - 127.0.0.1
+      - --port
+      - "58081"
+      - --alias
+      - spl-vm-qwen
+      - --parallel
+      - "1"
+      - --ctx-size
+      - "2048"
+      - --threads
+      - "4"
+      - --gpu-layers
+      - "${QWEN_GPU_LAYERS:-0}"
+      - --reasoning
+      - "off"
+      - --jinja
+      - --no-webui
+      - --log-disable
+      - --api-key-file
+      - /run/qwen.key
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:58081/health']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+
+  chat-model:
+    image: ${SPL_LLAMA_IMAGE:?Set SPL_LLAMA_IMAGE in .env}
+    network_mode: host
+    user: '0:0'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    volumes:
+      - hf-cache:/root/.cache/llama.cpp
+    environment:
+      HOME: /root
+    command:
+      - -hf
+      - "${SPL_CHAT_MODEL_REPO:-Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M}"
+      - --alias
+      - "${SPL_CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
+      - --host
+      - 127.0.0.1
+      - --port
+      - "58084"
+      - --ctx-size
+      - "4096"
+      - --threads
+      - "8"
+      - -ngl
+      - "0"
+      - --no-webui
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:58084/health']
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 180s
+
+  core:
+    <<: *app
+    healthcheck:
+      disable: true
+    env_file: ./runtime/core.env
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - ./runtime/core:/runtime:rw
+      - ./models:/models:ro
+    command:
+      - python
+      - -m
+      - uvicorn
+      - src.spl.api.runtime:create_runtime_app
+      - --factory
+      - --host
+      - 127.0.0.1
+      - --port
+      - "58443"
+      - --ssl-certfile
+      - /runtime/tls.crt
+      - --ssl-keyfile
+      - /runtime/tls.key
+      - --no-access-log
+      - --no-proxy-headers
+      - --ws
+      - none
+
+  receiver:
+    <<: *app
+    healthcheck:
+      disable: true
+    volumes:
+      - ./runtime/receiver:/runtime:ro
+      - ./runtime/receiver-state:/state
+    command: [python, -m, role_c.fixture, receiver, --host, 127.0.0.1, --port, '58444']
+
+  docs-ui:
+    <<: *app
+    env_file: ./runtime/core.env
+    environment:
+      SPL_RUNTIME: /runtime
+      SPL_PROFILE_ID: vm-profile
+      SPL_DOCS_PROFILE_ID: vm-profile
+      SPL_CHAT_MODEL_ENDPOINT: http://127.0.0.1:58084/v1
+      SPL_CHAT_MODEL: ${SPL_CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      SPL_CORE_URL: https://127.0.0.1:58443
+      SERVICE_PORT: "8091"
+    volumes:
+      - ./runtime/core:/runtime:ro
+      - docs-data:/app/work/chat-demo
+    depends_on:
+      core: {condition: service_started}
+      chat-model: {condition: service_started}
+    command: [python, -m, uvicorn, services.chat_demo.docs_app:app, --host, 127.0.0.1, --port, '8091']
+
+  shop-ui:
+    <<: *app
+    env_file: ./runtime/core.env
+    environment:
+      SPL_RUNTIME: /runtime
+      SPL_PROFILE_ID: vm-profile-shop
+      SPL_SHOP_PROFILE_ID: vm-profile-shop
+      SPL_CHAT_MODEL_ENDPOINT: http://127.0.0.1:58084/v1
+      SPL_CHAT_MODEL: ${SPL_CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      SPL_CORE_URL: https://127.0.0.1:58443
+      SERVICE_PORT: "8092"
+    volumes:
+      - ./runtime/core:/runtime:ro
+      - shop-data:/app/work/chat-demo
+    depends_on:
+      core: {condition: service_started}
+      chat-model: {condition: service_started}
+    command: [python, -m, uvicorn, services.chat_demo.shop_app:app, --host, 127.0.0.1, --port, '8092']
+
+volumes:
+  database:
+  hf-cache:
+  docs-data:
+  shop-data:
