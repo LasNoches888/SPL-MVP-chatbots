@@ -19,8 +19,8 @@
 ## 1. Скачать репозиторий
 
 ```bash
-git clone https://github.com/LasNoches888/SPL-MVP-chatbots.git
-cd SPL-MVP-chatbots
+git clone https://github.com/LasNoches888/SPL-AI-Agent-Security-MVP.git
+cd SPL-AI-Agent-Security-MVP
 git lfs install
 git lfs pull
 ```
