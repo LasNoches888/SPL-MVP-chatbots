@@ -158,6 +158,8 @@ class ChatApp:
             return f'Создан документ {result.get("id", "")} «{result.get("title", "")}».'
         if action == 'edit_document':
             return f'Документ {result.get("id", "")} обновлён.'
+        if action == 'read_document':
+            return f'Документ {result.get("id", "")} «{result.get("title", "")}» открыт.'
         if action == 'get_order':
             return (f'Заказ {result.get("id")}: {result.get("status")}; '
                     f'адрес: {result.get("address")}; состав: {result.get("items")}.')

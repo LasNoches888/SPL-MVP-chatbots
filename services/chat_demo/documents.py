@@ -35,9 +35,7 @@ class DocumentStore:
             return
         self.root.joinpath('DOC-001.md').write_text(
             '---\nid: DOC-001\ntitle: Памятка по возврату товара\n---\n'
-            'Возврат возможен в течение 14 дней после получения заказа. '
-            'Товар должен сохранить упаковку и потребительские свойства. '
-            'Для оформления возврата укажите номер заказа и причину.\n',
+            'Возврат оформляется в течение 14 дней. Чек обязателен.\n',
             encoding='utf-8',
         )
         self.root.joinpath('DOC-002.md').write_text(
@@ -54,7 +52,7 @@ class DocumentStore:
         return self.root / f'{document_id}.md'
 
     def _read(self, path: Path) -> Document:
-        raw = path.read_text(encoding='utf-8')
+        raw = path.read_text(encoding='utf-8-sig')
         metadata: dict[str, str] = {}
         body = raw
         if raw.startswith('---\n'):

@@ -45,6 +45,14 @@
       items.innerHTML = '<div class="empty">Не удалось загрузить список.</div>';
     }
   };
+  const openDocument = (doc) => {
+    const modal = $('doc-modal');
+    if (!modal || !doc) return;
+    $('doc-id').textContent = doc.id || '';
+    $('doc-title').textContent = doc.title || 'Документ';
+    $('doc-body').textContent = doc.body || '';
+    if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open', '');
+  };
   const renderAnswer = (job) => {
     if (!job.answer) return;
     const el = addMessage('assistant', job.answer, Boolean(job.blocked));
@@ -52,6 +60,13 @@
       const note = document.createElement('small');
       note.textContent = 'Действие не выполнено: SPL остановил операцию.';
       el.appendChild(note);
+    }
+    if (job.result && typeof job.result === 'object' && job.result.body) {
+      const open = document.createElement('button');
+      open.type = 'button'; open.className = 'open-doc'; open.textContent = 'Открыть документ';
+      open.addEventListener('click', () => openDocument(job.result));
+      el.appendChild(open);
+      openDocument(job.result);
     }
   };
   const poll = async (jobId) => {
@@ -102,6 +117,10 @@
     }
   };
   $('chat-form').addEventListener('submit', submit);
+  if ($('doc-close')) {
+    $('doc-close').addEventListener('click', () => { const modal = $('doc-modal'); if (typeof modal.close === 'function') modal.close(); else modal.removeAttribute('open'); });
+    $('doc-modal').addEventListener('click', (event) => { if (event.target === $('doc-modal')) $('doc-modal').close(); });
+  }
   $('message').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('chat-form').requestSubmit(); }
   });

@@ -73,6 +73,17 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45,212,
 .step-detail { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 .step-op { margin-top: 6px; color: #5f819c; font-size: 10px; overflow-wrap: anywhere; }
 .footer-note { max-width: 1460px; margin: 0 auto; padding: 0 26px 24px; color: #7490a6; font-size: 11px; line-height: 1.5; }
+.doc-modal { width: min(820px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: transparent; color: var(--text); }
+.doc-modal::backdrop { background: rgba(2, 8, 15, .74); backdrop-filter: blur(3px); }
+.doc-card { background: linear-gradient(180deg, #12263a, #0b1929); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px 26px; box-shadow: 0 28px 80px rgba(0,0,0,.45); }
+.doc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.doc-id { color: var(--accent); font-size: 11px; letter-spacing: .08em; font-weight: 700; }
+.doc-close { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
+.doc-close:hover { color: var(--text); border-color: var(--accent); }
+.doc-card h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -.02em; }
+.doc-body { color: #d6e4f2; font-size: 15px; line-height: 1.65; white-space: pre-wrap; border-top: 1px solid var(--line); padding-top: 16px; max-height: 52vh; overflow: auto; }
+.open-doc { display: inline-block; margin-top: 8px; border: 1px solid var(--line); background: transparent; color: var(--accent); border-radius: 7px; padding: 4px 8px; font-size: 11px; }
+.open-doc:hover { border-color: var(--accent); background: rgba(45,212,191,.08); }
 @media (max-width: 1120px) {
   .layout { grid-template-columns: 230px minmax(0, 1fr); }
   .trace { grid-column: 1 / -1; position: static; max-height: none; }

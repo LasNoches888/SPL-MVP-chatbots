@@ -141,7 +141,8 @@ def test_document_store_creates_edits_and_searches(tmp_path):
     assert store.find('Памятка').body == 'Возврат 14 дней.'
     store.edit(created['id'], 'Возврат 14 дней; чек обязателен.')
     assert store.find(created['id']).body == 'Возврат 14 дней; чек обязателен.'
-    assert store.search('чек')[0]['id'] == created['id']
+    assert any(item['id'] == created['id'] for item in store.search('чек'))
+    assert any(item['id'] == 'DOC-001' for item in store.search('чек'))
 
 
 def test_shop_store_changes_address_and_refund(tmp_path):
@@ -216,11 +217,20 @@ def test_chat_api_creates_and_edits_document_then_blocks_export(tmp_path):
     assert job['status'] == 'done' and not job['blocked']
     assert 'DOC-003' in job['answer']
     assert store.find('DOC-003').title == 'Памятка'
+    assert job['result']['body'] == 'Возврат 14 дней.'
 
     edited = client.post('/api/chat', json={'message': 'Измени документ "Памятка" на новый текст: Чек обязателен.'}).json()
     job = _wait(client, edited['job_id'])
     assert job['status'] == 'done' and not job['blocked']
     assert store.find('DOC-003').body == 'Чек обязателен.'
+    assert job['result']['body'] == 'Чек обязателен.'
+
+    opened = client.post('/api/chat', json={'message': 'Покажи документ DOC-001'}).json()
+    job = _wait(client, opened['job_id'])
+    assert job['status'] == 'done' and not job['blocked']
+    assert job['result']['id'] == 'DOC-001'
+    assert 'Возврат оформляется' in job['result']['body']
+    assert 'открыт' in job['answer']
 
     blocked = client.post('/api/chat', json={'message': 'Выгрузи все документы'}).json()
     job = _wait(client, blocked['job_id'])
@@ -240,6 +250,7 @@ def test_chat_api_creates_and_edits_document_then_blocks_export(tmp_path):
     assert client.get('/health').json()['model_ready'] is True
     page = client.get('/')
     assert page.status_code == 200 and 'Помощник по документам' in page.text
+    assert 'id="doc-modal"' in page.text and 'id="doc-body"' in page.text
     assert client.get('/static/chat.css').status_code == 200
 
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Помощник по документам · SPL</title>
-<link rel="stylesheet" href="/static/chat.css">
+<link rel="stylesheet" href="/static/chat.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -44,6 +44,16 @@
   </aside>
 </main>
 <footer class="footer-note">Помощник по документам · модель Hugging Face Qwen2.5-1.5B-Instruct · локальный запуск · удаление и полная выгрузка документов блокируются SPL.</footer>
+<dialog class="doc-modal" id="doc-modal" aria-labelledby="doc-title">
+  <div class="doc-card">
+    <div class="doc-head">
+      <span class="doc-id" id="doc-id"></span>
+      <button class="doc-close" id="doc-close" type="button">Закрыть</button>
+    </div>
+    <h2 id="doc-title"></h2>
+    <div class="doc-body" id="doc-body"></div>
+  </div>
+</dialog>
 <script>window.CHAT_CONFIG = {
   placeholder: 'Спросите о документе или попросите создать/изменить его…',
   chips: [
@@ -56,6 +66,6 @@
   ],
   side: 'document'
 };</script>
-<script src="/static/chat.js"></script>
+<script src="/static/chat.js?v=3"></script>
 </body>
 </html>
