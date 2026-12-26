@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Помощник по документам · SPL</title>
-<link rel="stylesheet" href="/static/chat.css?v=3">
+<link rel="stylesheet" href="/static/chat.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -47,8 +47,8 @@
 <dialog class="doc-modal" id="doc-modal" aria-labelledby="doc-title">
   <div class="doc-card">
     <div class="doc-head">
-      <span class="doc-id" id="doc-id"></span>
-      <button class="doc-close" id="doc-close" type="button">Закрыть</button>
+      <div class="doc-heading"><span class="doc-id" id="doc-id"></span><span class="doc-file" id="doc-file"></span></div>
+      <div class="doc-actions"><button class="doc-word" id="doc-word" type="button">Открыть в Word</button><button class="doc-close" id="doc-close" type="button">Закрыть</button></div>
     </div>
     <h2 id="doc-title"></h2>
     <div class="doc-body" id="doc-body"></div>
@@ -66,6 +66,6 @@
   ],
   side: 'document'
 };</script>
-<script src="/static/chat.js?v=3"></script>
+<script src="/static/chat.js?v=4"></script>
 </body>
 </html>

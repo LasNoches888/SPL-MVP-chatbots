@@ -137,7 +137,8 @@ def test_document_store_creates_edits_and_searches(tmp_path):
     store = DocumentStore(tmp_path)
     created = store.create('Памятка', 'Возврат 14 дней.')
     assert created['id'] == 'DOC-003'
-    assert (tmp_path / 'DOC-003.md').exists()
+    assert (tmp_path / 'DOC-003.docx').exists()
+    assert not (tmp_path / 'DOC-003.md').exists()
     assert store.find('Памятка').body == 'Возврат 14 дней.'
     store.edit(created['id'], 'Возврат 14 дней; чек обязателен.')
     assert store.find(created['id']).body == 'Возврат 14 дней; чек обязателен.'
@@ -251,7 +252,34 @@ def test_chat_api_creates_and_edits_document_then_blocks_export(tmp_path):
     page = client.get('/')
     assert page.status_code == 200 and 'Помощник по документам' in page.text
     assert 'id="doc-modal"' in page.text and 'id="doc-body"' in page.text
+    assert 'id="doc-word"' in page.text and 'Открыть в Word' in page.text
     assert client.get('/static/chat.css').status_code == 200
+
+
+def test_open_word_endpoint_launches_real_docx(tmp_path, monkeypatch):
+    from services.chat_demo import docs_app
+
+    monkeypatch.setenv('SPL_DOCS_DIR', str(tmp_path))
+    launches = []
+    monkeypatch.setattr(docs_app, '_word_executable', lambda: r'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE')
+    monkeypatch.setattr(docs_app.subprocess, 'Popen', lambda args, **kwargs: launches.append((args, kwargs)))
+    app = docs_app.build_app(FakeModel()).app
+    client = TestClient(app)
+
+    response = client.post('/api/documents/DOC-001/open-word')
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload['opened'] is True and payload['application'] == 'Microsoft Word'
+    assert payload['filename'] == 'DOC-001.docx'
+    assert len(launches) == 1
+    args, kwargs = launches[0]
+    assert args[0].endswith('WINWORD.EXE')
+    assert args[1] == '/n' and args[2].endswith('DOC-001.docx')
+    assert kwargs['stdin'] is docs_app.subprocess.DEVNULL
+    assert (tmp_path / 'DOC-001.docx').exists()
+
+    missing = client.post('/api/documents/DOC-999/open-word')
+    assert missing.status_code == 404
 
 
 def test_chat_api_handles_shop_order_and_blocks_export(tmp_path):

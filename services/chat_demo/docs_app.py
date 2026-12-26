@@ -8,7 +8,11 @@ are deliberately absent from the core rules/profile so SPL blocks them.
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 from pathlib import Path
+
+from fastapi import HTTPException
 
 from services.agent_demo.common import REPO
 from services.chat_demo.base_app import ChatApp
@@ -67,9 +71,51 @@ def _state() -> list[dict]:
     return _store().list()
 
 
+def _word_executable() -> str | None:
+    candidates = [
+        os.environ.get('SPL_WORD_PATH'),
+        shutil.which('WINWORD.EXE'),
+        r'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE',
+        r'C:\Program Files (x86)\Microsoft Office\root\Office16\WINWORD.EXE',
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return candidate
+    return None
+
+
+def _open_in_word(document_id: str) -> dict:
+    store = _store()
+    try:
+        path = store.document_path(document_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail='DOCUMENT_NOT_FOUND') from exc
+    if os.name != 'nt':
+        raise HTTPException(status_code=501, detail='WORD_OPEN_AVAILABLE_ON_WINDOWS_ONLY')
+    executable = _word_executable()
+    if not executable:
+        raise HTTPException(status_code=503, detail='MICROSOFT_WORD_NOT_FOUND')
+    try:
+        subprocess.Popen(
+            [executable, '/n', str(path)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+        )
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail='WORD_LAUNCH_FAILED') from exc
+    return {
+        'opened': True,
+        'application': 'Microsoft Word',
+        'document_id': document_id,
+        'filename': path.name,
+    }
+
+
 def build_app(model=None) -> ChatApp:
     chat = model or HuggingFaceChat(api_key=os.environ.get('SPL_CHAT_MODEL_API_KEY'))
-    return ChatApp(
+    chat = ChatApp(
         service_id='documents-assistant',
         title='Помощник по документам',
         subtitle='Hugging Face · Qwen2.5-1.5B-Instruct · под контролем SPL',
@@ -82,6 +128,12 @@ def build_app(model=None) -> ChatApp:
         execute=_execute,
         state=_state,
     )
+
+    @chat.app.post('/api/documents/{document_id}/open-word')
+    def open_word(document_id: str):
+        return _open_in_word(document_id)
+
+    return chat
 
 
 app = build_app().app

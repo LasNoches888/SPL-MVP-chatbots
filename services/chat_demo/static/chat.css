@@ -77,7 +77,13 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45,212,
 .doc-modal::backdrop { background: rgba(2, 8, 15, .74); backdrop-filter: blur(3px); }
 .doc-card { background: linear-gradient(180deg, #12263a, #0b1929); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px 26px; box-shadow: 0 28px 80px rgba(0,0,0,.45); }
 .doc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.doc-heading { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.doc-file { color: var(--muted); font-size: 11px; }
+.doc-actions { display: flex; align-items: center; gap: 8px; }
 .doc-id { color: var(--accent); font-size: 11px; letter-spacing: .08em; font-weight: 700; }
+.doc-word { background: var(--accent); border: 1px solid var(--accent); color: #05202a; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; }
+.doc-word:hover { filter: brightness(1.08); }
+.doc-word:disabled { opacity: .65; cursor: wait; }
 .doc-close { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
 .doc-close:hover { color: var(--text); border-color: var(--accent); }
 .doc-card h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -.02em; }

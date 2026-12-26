@@ -6,6 +6,7 @@
   const status = $('status');
   let busy = false;
   let timer = null;
+  let currentDoc = null;
 
   const setStatus = (text, kind = '') => { status.textContent = text; status.className = 'status ' + kind; };
   const setBusy = (value) => { busy = value; $('send').disabled = value; $('message').readOnly = value; $('message').classList.toggle('is-busy', value); };
@@ -48,9 +49,12 @@
   const openDocument = (doc) => {
     const modal = $('doc-modal');
     if (!modal || !doc) return;
+    currentDoc = doc;
     $('doc-id').textContent = doc.id || '';
+    if ($('doc-file')) $('doc-file').textContent = (doc.id || 'document') + '.docx · Microsoft Word';
     $('doc-title').textContent = doc.title || 'Документ';
     $('doc-body').textContent = doc.body || '';
+    if ($('doc-word')) { $('doc-word').disabled = false; $('doc-word').textContent = 'Открыть в Word'; }
     if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open', '');
   };
   const renderAnswer = (job) => {
@@ -120,6 +124,22 @@
   if ($('doc-close')) {
     $('doc-close').addEventListener('click', () => { const modal = $('doc-modal'); if (typeof modal.close === 'function') modal.close(); else modal.removeAttribute('open'); });
     $('doc-modal').addEventListener('click', (event) => { if (event.target === $('doc-modal')) $('doc-modal').close(); });
+  }
+  if ($('doc-word')) {
+    $('doc-word').addEventListener('click', async () => {
+      if (!currentDoc) return;
+      const button = $('doc-word');
+      button.disabled = true; button.textContent = 'Открываю Word…';
+      try {
+        const response = await fetch(`/api/documents/${encodeURIComponent(currentDoc.id)}/open-word`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'WORD_LAUNCH_FAILED');
+        button.textContent = 'Открыто в Word';
+      } catch (error) {
+        button.disabled = false; button.textContent = 'Открыть в Word';
+        addMessage('assistant', 'Не удалось открыть документ в Microsoft Word: ' + error.message, true);
+      }
+    });
   }
   $('message').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('chat-form').requestSubmit(); }

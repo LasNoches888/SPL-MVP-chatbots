@@ -10,7 +10,7 @@
 - **Запуск:** через `docker compose`; веса и HF-чат-модель лежат в репозитории через Git LFS, инструкция — в [DOCKER.md](DOCKER.md).
 
 > **Демо:**
-> - [Новое демо с двумя HF-чат-ботами — 1:42](docs/media/SPL_chatbots_demo_2026-12-26.mp4)
+> - [Новое демо с двумя HF-чат-ботами — 1:47](docs/media/SPL_chatbots_demo_2026-12-26.mp4)
 > - [AI-аналитик под контролем — 1:29](docs/media/SPL_analyst_demo_90s_2026-12-21.mp4)
 > - [Полная демонстрация SPL MVP — 4:00](docs/media/SPL_mvp_demo_4min_2026-12-21.mp4)
 > - [Исходная версия — 2:50](docs/media/SPL_mvp_demo_v7.mp4)
