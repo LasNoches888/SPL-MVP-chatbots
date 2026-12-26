@@ -1,0 +1,24 @@
+{
+  "saved_at": "2026-12-26",
+  "reason": "Backup of the two legacy SPL profiles before switching the demo to the Hugging Face document and shop assistants",
+  "policy_version": "d1-qwen-secret-v1",
+  "review_at": 50,
+  "block_at": 80,
+  "review_seconds": 900,
+  "profiles": [
+    {
+      "profile_id": "vm-profile",
+      "role": "legacy MiniCPM5-1B-Agent (AI developer)",
+      "profile_version": "6d4c7255125448aa92489532bc78cb52",
+      "tools": ["bash", "read", "write", "edit", "glob", "grep"]
+    },
+    {
+      "profile_id": "vm-profile-analyst",
+      "role": "legacy analyst-buddy (AI data analyst)",
+      "profile_version": "2fce31d4762941e1906592fa31498b88",
+      "tools": ["describe", "sample", "run_query", "answer"]
+    }
+  ],
+  "source": "deploy/vm/register-agents-profile.py and the active runtime config before the chat-bot migration",
+  "restore_hint": "Use deploy/vm/register-agents-profile.py (kept in the repository) to recreate these legacy profiles; the original registration script is unchanged."
+}
