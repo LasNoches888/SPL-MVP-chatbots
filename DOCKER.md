@@ -25,6 +25,8 @@ git lfs install
 git lfs pull
 ```
 
+> **Важно:** скачивайте именно клоном через Git, а не кнопкой «Download ZIP» на GitHub: ZIP-архив GitHub может содержать LFS-указатели вместо самих весов. После `git lfs pull` файлы в `models/` должны быть реальными файлами (например, `models/qwen2.5-1.5b-instruct-q4_k_m.gguf` ~1,1 ГБ).
+
 ## 2. Веса уже в репозитории
 
 В `models/` через Git LFS уже лежат:
