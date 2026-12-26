@@ -4,7 +4,7 @@
 
 - **`Dockerfile`** — multi-stage образ со всеми Python-зависимостями и кодом SPL/чат-ботов;
 - **`docker-compose.yml`** — PostgreSQL, ядро SPL, получатель, детектор Qwen, общая HF-чат-модель и два UI;
-- **`.dockerignore`** — в образ не попадают `.git`, виртуальные окружения, `work/`, `runtime/`, `models/` и тяжёлые видео;
+- **`.dockerignore`** — в образ не попадают `.git`, виртуальные окружения, `work/`, `runtime/`, `models/` и тяжёлые видео; веса монтируются в контейнеры из `models/`;
 - **`.env.example`** — закреплённый образ `llama.cpp` и настройки HF-модели.
 
 ## Требования
@@ -13,25 +13,30 @@
 - 16 ГБ RAM минимум, 32 ГБ рекомендуется.
 - NVIDIA GPU 4 ГБ VRAM минимум, 8 ГБ рекомендуется (детектор Qwen 3.5-4B + LoRA; чат-модель по умолчанию работает на CPU).
 - 50–100 ГБ свободного SSD.
-- Интернет при первом запуске: скачивается публичная HF-модель `Qwen/Qwen2.5-1.5B-Instruct-GGUF` (~1,1 ГБ).
+- **Git LFS** — веса уже лежат в репозитории через LFS; при клоне нужен `git lfs install` (GitHub отдаёт их через LFS).
+- Интернет нужен для клонирования/выгрузки LFS-весов; после этого запуск полностью локальный.
 
 ## 1. Скачать репозиторий
 
 ```bash
 git clone https://github.com/LasNoches888/SPL-MVP-chatbots.git
 cd SPL-MVP-chatbots
+git lfs install
+git lfs pull
 ```
 
-## 2. Положить веса детектора в `models/`
+## 2. Веса уже в репозитории
 
-Крупные файлы не хранятся в git. Положите в `models/` файлы локального MVP-комплекта:
+В `models/` через Git LFS уже лежат:
 
-- `models/base.gguf` — Qwen 3.5-4B GGUF;
+- `models/base.gguf.part-aa` + `models/base.gguf.part-ab` — Qwen 3.5-4B GGUF, разбитый на две части (<2 ГБ каждая; GitHub LFS не принимает объект >2 ГБ; сервис `model-init` собирает его в `/assembled/base.gguf` автоматически);
 - `models/adapter.gguf` — LoRA-адаптер детектора;
 - `models/d1-weights.json`;
-- `models/d1-threshold.json`.
+- `models/d1-threshold.json`;
+- `models/qwen2.5-1.5b-instruct-q4_k_m.gguf` — общая HF-чат-модель Qwen2.5-1.5B-Instruct Q4_K_M;
+- `models/Qwen-LICENSE.txt` — лицензия Apache-2.0 базовой Qwen.
 
-Их можно взять из рабочего комплекта проекта. Чат-модель Qwen2.5-1.5B скачивается автоматически сервисом `chat-model` из Hugging Face.
+Ничего докладывать вручную не нужно: после `git lfs pull` все файлы уже в `models/`.
 
 ## 3. Подготовить `.env` и runtime
 
@@ -54,7 +59,7 @@ docker compose build
 docker compose up -d --wait db detector receiver chat-model
 ```
 
-Первый запуск `chat-model` может занять несколько минут: `llama-server` скачивает Qwen2.5-1.5B-Instruct Q4_K_M в volume `hf-cache`. Проверьте:
+`chat-model` сразу использует локальный `models/qwen2.5-1.5b-instruct-q4_k_m.gguf`, без скачивания из интернета. Проверьте:
 
 ```bash
 docker compose ps
@@ -97,7 +102,8 @@ docker compose down -v         # удалить volumes (БД, кэш HF, док
 
 ## Что не входит в git
 
-- Веса `models/base.gguf`, `models/adapter.gguf` и D1-артефакты — их нужно положить вручную;
 - `runtime/` — генерируется `prepare.py`, содержит ключи и TLS;
 - `work/` — документы и журналы UI; в compose они лежат в named volumes `docs-data` и `shop-data`;
 - `docs/media/` с демо-видео — исключены из Docker-контекста.
+
+Веса и HF-чат-модель хранятся в Git LFS и доступны после `git lfs install && git lfs pull`.

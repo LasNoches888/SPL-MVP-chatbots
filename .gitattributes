@@ -5,3 +5,5 @@
 *.json text eol=lf
 *.md text eol=lf
 *.csv text eol=lf
+models/*.gguf filter=lfs diff=lfs merge=lfs -text
+models/*.gguf.part-* filter=lfs diff=lfs merge=lfs -text

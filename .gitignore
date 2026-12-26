@@ -14,7 +14,7 @@ __pycache__/
 *.crt
 deploy/role-c/runtime/
 /runtime/
-/models/
+# Model weights are stored in Git LFS (see .gitattributes).
 work/
 dist/
 build/

@@ -24,6 +24,19 @@ services:
       timeout: 2s
       retries: 20
 
+  model-init:
+    <<: *app
+    user: '0:0'
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - "set -eu; if [ ! -s /assembled/base.gguf ]; then cat /models/base.gguf.part-aa /models/base.gguf.part-ab > /assembled/base.gguf; chmod 644 /assembled/base.gguf; fi"
+    healthcheck:
+      disable: true
+    volumes:
+      - ./models:/models:ro
+      - assembled-models:/assembled
+    restart: 'no'
+
   detector:
     image: ${SPL_LLAMA_IMAGE:?Set SPL_LLAMA_IMAGE in .env}
     network_mode: host
@@ -34,10 +47,13 @@ services:
     tmpfs: [/tmp]
     volumes:
       - ./models:/models:ro
+      - assembled-models:/assembled:ro
       - ./runtime/core/qwen.key:/run/qwen.key:ro
+    depends_on:
+      model-init: {condition: service_completed_successfully}
     command:
       - -m
-      - /models/base.gguf
+      - /assembled/base.gguf
       - --lora
       - /models/adapter.gguf
       - --host
@@ -77,12 +93,10 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs: [/tmp]
     volumes:
-      - hf-cache:/root/.cache/llama.cpp
-    environment:
-      HOME: /root
+      - ./models:/models:ro
     command:
-      - -hf
-      - "${SPL_CHAT_MODEL_REPO:-Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M}"
+      - -m
+      - /models/qwen2.5-1.5b-instruct-q4_k_m.gguf
       - --alias
       - "${SPL_CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
       - --host
@@ -181,6 +195,6 @@ services:
 
 volumes:
   database:
-  hf-cache:
+  assembled-models:
   docs-data:
   shop-data:
